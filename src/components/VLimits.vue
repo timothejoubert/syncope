@@ -1,15 +1,16 @@
 <script setup lang="ts">
-import type { Limits } from '~/utils/variations'
+import type { Limits } from '~/constants/motions'
+import { formatValue } from '~/utils/format-value'
 
 defineProps<{
     label: string
-    /** Shown before the low and high values. */
+    /** Names of the low and high thumbs. */
     captions: [string, string]
     min: number
     max: number
     step: number
     /** Where the value stands now, between the limits. */
-    live?: number
+    live: number
 }>()
 
 const limits = defineModel<Limits>({ required: true })
@@ -29,12 +30,6 @@ function set(isHigh: boolean, { target }: Event) {
         :class="$style.root"
         :style="{ '--low': (limits[0] - min) / (max - min), '--high': (limits[1] - min) / (max - min) }"
     >
-        <p :class="$style.values">
-            <span
-                v-for="(caption, i) in captions"
-                :key="caption"
-            >{{ caption }} : {{ limits[i]?.toLocaleString('fr') }}</span>
-        </p>
         <!-- Two native inputs on one track: HTML has no range control with two thumbs. -->
         <div :class="$style.track">
             <input
@@ -50,11 +45,19 @@ function set(isHigh: boolean, { target }: Event) {
                 @input="set(i === 1, $event)"
             >
             <span
-                v-if="live !== undefined"
                 :class="$style.live"
                 :style="{ '--live': (live - min) / (max - min) }"
             />
         </div>
+        <p
+            :class="$style.values"
+            aria-hidden="true"
+        >
+            <span
+                v-for="(value, i) in limits"
+                :key="i"
+            >{{ formatValue(value, step) }}</span>
+        </p>
     </div>
 </template>
 
@@ -74,7 +77,9 @@ $thumb-width: 0.75rem;
 .values {
     display: flex;
     justify-content: space-between;
+    margin-top: -0.6rem;
     color: $color-muted;
+    font-size: 0.8125rem;
     font-variant-numeric: tabular-nums;
 }
 

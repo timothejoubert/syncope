@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { usePresets } from '~/composables/use-presets'
 import { useSession } from '~/composables/use-session'
+import { atRest } from '~/constants/motions'
 import { silence } from '~/constants/signals'
 import { modulate } from '~/utils/modulate'
 import VPresetButton from '~/components/VPresetButton.vue'
 
 const { session, load } = useSession()
-const { presets, status, isExisting, save, canSave } = usePresets()
+const { presets, status } = usePresets()
 </script>
 
 <template>
@@ -22,28 +23,12 @@ const { presets, status, isExisting, save, canSave } = usePresets()
                 <VPresetButton
                     :class="$style.preset"
                     :label="preset.label"
-                    :settings="modulate(preset.settings, preset.routes, silence())"
+                    :settings="modulate(preset.settings, preset.motions, silence(), atRest())"
                     :aria-current="preset.label === session.label || undefined"
                     @click="load(preset)"
                 />
             </li>
         </ul>
-        <form
-            v-if="canSave"
-            :class="$style.form"
-            @submit.prevent="save"
-        >
-            <input
-                v-model="session.label"
-                type="text"
-                aria-label="Nom du preset"
-                placeholder="Nom du preset"
-                autocomplete="off"
-            >
-            <button type="submit">
-                {{ isExisting ? 'Remplacer' : 'Enregistrer' }}
-            </button>
-        </form>
         <p
             role="status"
             :class="$style.status"
@@ -74,12 +59,6 @@ const { presets, status, isExisting, save, canSave } = usePresets()
 .preset {
     width: 100%;
     height: 100%;
-}
-
-.form {
-    display: grid;
-    gap: 0.6rem;
-    grid-template-columns: 1fr auto;
 }
 
 .status {

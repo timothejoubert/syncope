@@ -1,7 +1,8 @@
 # Syncope
 
 Outil web de création d'images génératives, réactif au son. Premier usage :
-créer une image ; la projection en direct vient après.
+créer une image ; la projection en direct vient après. L'outil se règle sur
+ordinateur : sur petit écran, il suffit que rien ne casse.
 
 Conventions : `~/Documents/websites/TIM/home/docs/front-conventions.md`, plus
 `nuxt-conventions.md` pour l'organisation, appliquée sans Nuxt.
@@ -15,7 +16,7 @@ Cible Baseline : *Widely available*, avec WebGL2.
 ## Organisation
 
 - `src/constants/settings.ts` : **description unique des réglages**. Les
-  contrôles, le hasard, le mappage, les presets et les constantes du shader en
+  contrôles, le hasard, les mouvements, les presets et les constantes du shader en
   découlent. Ajouter un curseur ou une option commence ici, puis dans
   `src/engine/pattern.frag`.
 - `src/engine/` : dessine des réglages dans un canvas, sans rien savoir de Vue.
@@ -26,15 +27,16 @@ Cible Baseline : *Widely available*, avec WebGL2.
   README). `realtime-bpm-analyzer` ne sert qu'à contrôler le tempo.
 - `src/composables/use-playback.ts` : l'horloge. Publie une `frame` que la
   scène, les graphiques et les jauges dessinent.
-- `presets/*.json` : un preset par fichier : image, variations, palettes,
-  mappage, réactivité. En développement, « Enregistrer » y écrit
+- `presets/*.json` : un preset par fichier : image, options du
+  hasard, palettes, mouvements, réactivité. En développement, « Enregistrer » y écrit
   (`vite/presets.ts`) ; en production, la liste est en lecture seule. Supprimer
   un preset = supprimer son fichier.
-- `src/constants/signals.ts` : ce que le son peut piloter. Une `Route` relie un
-  signal à une plage ; `null` = le son n'y touche pas. Un réglage relié ignore
-  sa propre valeur et Hasard. Tout le mappage se règle dans l'onglet Son.
-- `src/utils/variations.ts` : ce que Hasard peut changer. `null` = fixe, sinon
-  des bornes ou une liste d'options, qui contiennent toujours la valeur en cours.
+- `src/constants/motions.ts` : comment un réglage bouge entre deux limites :
+  Son, Aléatoire ou Va-et-vient. `null` = fixe. Un réglage qui bouge ignore sa
+  propre valeur. `src/utils/modulate.ts` calcule la valeur affichée ; le tirage
+  dépend de la graine, donc un même preset redonne la même image.
+- `src/utils/variations.ts` : les options que Hasard peut tirer pour les choix
+  et la palette. `null` = fixe.
 - `src/utils/parse-session.ts` : relit un preset ou la session du navigateur en
   gardant ce qui est valide. Renommer une clé casse les presets enregistrés :
   convertir l'ancienne ici.

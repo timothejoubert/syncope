@@ -1,18 +1,19 @@
+import { defaultMotions, MOTION_KEYS, MOTION_RANGES, reachFrom, SECONDS, type Limits, type Motion, type MotionKey, type Motions } from '~/constants/motions'
 import { PALETTES, type Palette } from '~/constants/palettes'
 import { CHOICE_KEYS, CHOICES, DEFAULT_SETTINGS, RANGE_KEYS, RANGES, type Settings } from '~/constants/settings'
-import { createRoute, defaultRoutes, ROUTE_KEYS, ROUTE_RANGES, SIGNALS, type Routes, type SignalKey } from '~/constants/signals'
+import { SIGNALS, type SignalKey } from '~/constants/signals'
 import { clamp } from '~/utils/clamp'
-import { holding, openVariations, withPalette, type Limits, type Variations } from '~/utils/variations'
+import { openVariations, withPalette, type Variations } from '~/utils/variations'
 
-/** Everything a preset stores: the image, what may vary, and how it follows the sound. */
+/** Everything a preset stores: the image, what random draws may pick, and how it moves. */
 export interface Session {
-    version: 3
+    version: 4
     label: string
     settings: Settings
     variations: Variations
     /** Palettes composed by hand and kept for later. */
     palettes: Palette[]
-    routes: Routes
+    motions: Motions
     /** From 0, soft, to 1, nervous. */
     reactivity: number
 }
@@ -51,7 +52,7 @@ function parseSettings(value: unknown): Settings {
     } as Settings
 }
 
-/** `null` means fixed. A missing or invalid entry takes the default, and the current value is always allowed. */
+/** A missing or invalid entry takes the default, and the current value is always allowed. */
 function parseVariations(value: unknown, settings: Settings): Variations {
     const source = record(value)
     const open = openVariations()
@@ -60,36 +61,49 @@ function parseVariations(value: unknown, settings: Settings): Variations {
         const options = list(source[key]).filter(option => typeof option === 'string' && Object.hasOwn(CHOICES[key].options, option))
         return [key, [...new Set([...(options.length ? options : open[key] ?? []), settings[key]])]]
     })
-    const ranges = RANGE_KEYS.map((key) => {
-        if (source[key] === null) return [key, null]
-        const limits = parseLimits(source[key], RANGES[key]) ?? open[key]
-        return [key, limits && holding(limits, settings[key])]
-    })
     const palettes = list(source.palette).filter(isPalette)
     return {
-        ...Object.fromEntries([...choices, ...ranges]),
+        ...Object.fromEntries(choices),
         palette: source.palette === null ? null : withPalette(palettes.length ? palettes : open.palette ?? [], settings.palette),
     } as Variations
 }
 
-/** `null` means the sound leaves it alone. */
-function parseRoutes(value: unknown, settings: Settings): Routes {
-    const source = record(value)
-    const routes = defaultRoutes()
-    for (const key of ROUTE_KEYS) {
-        if (!Object.hasOwn(source, key)) continue
-        const { signal, limits, isInverted, strength } = record(source[key])
-        if (typeof signal !== 'string' || !Object.hasOwn(SIGNALS, signal)) {
-            routes[key] = null
-            continue
+function parseMotion(key: MotionKey, value: unknown, start: number): Motion | null {
+    const { mode, signal, limits, isInverted, seconds, strength } = record(value)
+    const swept = parseLimits(limits, MOTION_RANGES[key])
+    if (mode === 'sound' && typeof signal === 'string' && Object.hasOwn(SIGNALS, signal)) {
+        return {
+            mode,
+            signal: signal as SignalKey,
+            // Version 2 stored a strength that pushed the setting away from its value.
+            ...swept ? { limits: swept, isInverted: isInverted === true } : reachFrom(key, start, number(strength, key === 'wave' ? 0 : -1, 1, 0.5)),
         }
-        const swept = parseLimits(limits, ROUTE_RANGES[key])
-        routes[key] = swept
-            ? { signal: signal as SignalKey, limits: swept, isInverted: isInverted === true }
-            // Before version 3, the sound pushed the setting away from its value by a strength.
-            : createRoute(key, signal as SignalKey, key === 'wave' ? 0 : settings[key], number(strength, key === 'wave' ? 0 : -1, 1, 0.5))
     }
-    return routes
+    if (key !== 'wave' && (mode === 'random' || mode === 'alternate')) {
+        return { mode, limits: swept ?? reachFrom(key, start).limits, seconds: number(seconds, SECONDS.min, SECONDS.max, SECONDS.initial) }
+    }
+    return null
+}
+
+/** Before version 4, sound lived in `routes` and the limits of random draws in `variations`. */
+function olderMotions({ routes, variations }: Record<string, unknown>) {
+    const mapped = record(routes)
+    const drawn = record(variations)
+    const motions: Record<string, unknown> = {}
+    for (const key of MOTION_KEYS) {
+        const route = record(mapped[key])
+        if (route.signal) motions[key] = { ...route, mode: 'sound' }
+        else if (Array.isArray(drawn[key])) motions[key] = { mode: 'random', limits: drawn[key] }
+        else if (Object.hasOwn(mapped, key)) motions[key] = null
+    }
+    return motions
+}
+
+function parseMotions(value: unknown, settings: Settings): Motions {
+    const source = record(value)
+    const parsed = MOTION_KEYS.filter(key => Object.hasOwn(source, key))
+        .map(key => [key, parseMotion(key, source[key], key === 'wave' ? 0 : settings[key])])
+    return { ...defaultMotions(), ...Object.fromEntries(parsed) }
 }
 
 /** Accepts anything and keeps what is valid, so a preset saved by an older version still opens. */
@@ -97,12 +111,12 @@ export function parseSession(value: unknown): Session {
     const source = record(value)
     const settings = parseSettings(source.settings)
     return {
-        version: 3,
+        version: 4,
         label: typeof source.label === 'string' ? source.label : '',
         settings,
         variations: parseVariations(source.variations, settings),
         palettes: list(source.palettes).filter(isPalette),
-        routes: parseRoutes(source.routes, settings),
+        motions: parseMotions(source.motions ?? olderMotions(source), settings),
         reactivity: number(source.reactivity, 0, 1, 0.5),
     }
 }

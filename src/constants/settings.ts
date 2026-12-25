@@ -1,6 +1,6 @@
 import { PALETTES, type Palette } from '~/constants/palettes'
 
-// Single description of every setting: controls, random draws, sound mapping,
+// Single description of every setting: controls, random draws, motions,
 // saved sessions and shader constants all derive from it.
 
 // The shader reads each option as its position in the list (`SHAPE_TAPER`, `SHAPE_LINE`…).
@@ -25,29 +25,25 @@ export const CHOICES = {
 
 export interface Range {
     label: string
-    /** Panel tab that holds the control. */
-    tab: 'image' | 'matter'
+    /** Group of the panel that holds the control. */
+    group: 'pattern' | 'matter'
     min: number
     max: number
     step: number
     initial: number
-    /** Limits of the random draw that tend to look good. Without them the setting starts fixed. */
-    spread?: readonly [number, number]
-    /** Above 1, the random draw favours low values. */
-    bias?: number
 }
 
 const range = (settings: Range) => settings
 
 export const RANGES = {
-    density: range({ label: 'Densité', tab: 'image', min: 6, max: 60, step: 1, initial: 26, spread: [8, 48], bias: 1.6 }),
-    amount: range({ label: 'Force du champ', tab: 'image', min: 0, max: 1, step: 0.01, initial: 0.7, spread: [0.4, 1] }),
-    gradient: range({ label: 'Dégradé', tab: 'matter', min: 0, max: 1, step: 0.01, initial: 0.85, spread: [0.5, 1] }),
-    grain: range({ label: 'Grain', tab: 'matter', min: 0, max: 1, step: 0.01, initial: 0.55, spread: [0.2, 1] }),
-    dither: range({ label: 'Tramage', tab: 'matter', min: 0, max: 1, step: 0.01, initial: 0, spread: [0, 1] }),
-    glitch: range({ label: 'Parasites', tab: 'matter', min: 0, max: 1, step: 0.01, initial: 0, spread: [0, 0.7], bias: 4 }),
-    flash: range({ label: 'Flash', tab: 'matter', min: 0, max: 1, step: 0.01, initial: 0 }),
-    speed: range({ label: 'Vitesse', tab: 'image', min: 0, max: 3, step: 0.05, initial: 1, spread: [0.3, 1.5] }),
+    density: range({ label: 'Densité', group: 'pattern', min: 6, max: 60, step: 1, initial: 26 }),
+    amount: range({ label: 'Force du champ', group: 'pattern', min: 0, max: 1, step: 0.01, initial: 0.7 }),
+    gradient: range({ label: 'Dégradé', group: 'matter', min: 0, max: 1, step: 0.01, initial: 0.85 }),
+    grain: range({ label: 'Grain', group: 'matter', min: 0, max: 1, step: 0.01, initial: 0.55 }),
+    dither: range({ label: 'Tramage', group: 'matter', min: 0, max: 1, step: 0.01, initial: 0 }),
+    glitch: range({ label: 'Parasites', group: 'matter', min: 0, max: 1, step: 0.01, initial: 0 }),
+    flash: range({ label: 'Flash', group: 'matter', min: 0, max: 1, step: 0.01, initial: 0 }),
+    speed: range({ label: 'Vitesse', group: 'pattern', min: 0, max: 3, step: 0.05, initial: 1 }),
 }
 
 export type ChoiceKey = keyof typeof CHOICES

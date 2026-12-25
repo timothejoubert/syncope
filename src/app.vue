@@ -3,30 +3,33 @@ import { ref, useTemplateRef, watch } from 'vue'
 import { useFullscreen, useWakeLock } from '@vueuse/core'
 import { useDetection } from '~/composables/use-detection'
 import { useMicrophone } from '~/composables/use-microphone'
+import { usePresets } from '~/composables/use-presets'
 import { usePlayback } from '~/composables/use-playback'
 import { useSession } from '~/composables/use-session'
 import { useShortcuts } from '~/composables/use-shortcuts'
 import { CHOICE_KEYS, RANGE_KEYS, RANGES } from '~/constants/settings'
 import VChoiceSetting from '~/components/VChoiceSetting.vue'
 import VDetection from '~/components/VDetection.vue'
-import VMapping from '~/components/VMapping.vue'
 import VMeters from '~/components/VMeters.vue'
 import VPaletteSetting from '~/components/VPaletteSetting.vue'
 import VPresets from '~/components/VPresets.vue'
 import VRangeSetting from '~/components/VRangeSetting.vue'
 import VReactions from '~/components/VReactions.vue'
+import VSavePreset from '~/components/VSavePreset.vue'
+import VSlider from '~/components/VSlider.vue'
 import VStage from '~/components/VStage.vue'
 import VTabs from '~/components/VTabs.vue'
 
-const TABS = { image: 'Image', matter: 'Matière', sound: 'Son', reactions: 'Réactions' }
-const rangesOf = (tab: 'image' | 'matter') => RANGE_KEYS.filter(key => RANGES[key].tab === tab)
+const TABS = { display: 'Affichage', microphone: 'Micro', reactions: 'Réactions' }
+const rangesOf = (group: 'pattern' | 'matter') => RANGE_KEYS.filter(key => RANGES[key].group === group)
 
-const { undo, canUndo, shuffle, varyAll, varyingCount } = useSession()
+const { session, undo, canUndo, shuffle } = useSession()
+const { canSave } = usePresets()
 const { isPlaying } = usePlayback()
 const { capture, isStarting, error, start, stop } = useMicrophone()
 const { mark } = useDetection()
 
-const tab = ref<keyof typeof TABS>('image')
+const tab = ref<keyof typeof TABS>('display')
 
 const { isSupported: canGoFullscreen, isFullscreen, toggle: toggleFullscreen } = useFullscreen(useTemplateRef('stage'))
 const { request, release } = useWakeLock()
@@ -55,6 +58,7 @@ useShortcuts({
                     <h1 :class="$style.title">
                         Syncope
                     </h1>
+                    <VSavePreset v-if="canSave" />
                     <button
                         v-if="canGoFullscreen"
                         type="button"
@@ -94,17 +98,6 @@ useShortcuts({
                         Micro
                     </button>
                 </div>
-                <div :class="$style.top">
-                    <p :class="$style.note">
-                        {{ varyingCount ? `Réglages que Hasard fait varier : ${varyingCount}` : 'Tout est fixe : Hasard change seulement le cadrage.' }}
-                    </p>
-                    <button
-                        type="button"
-                        @click="varyAll(!varyingCount)"
-                    >
-                        {{ varyingCount ? 'Tout fixer' : 'Tout varier' }}
-                    </button>
-                </div>
                 <p
                     role="status"
                     :class="$style.note"
@@ -118,28 +111,39 @@ useShortcuts({
                 label="Réglages"
                 :tabs="TABS"
             >
-                <template #image>
-                    <VChoiceSetting
-                        v-for="key in CHOICE_KEYS"
-                        :key="key"
-                        :name="key"
-                    />
-                    <VRangeSetting
-                        v-for="key in rangesOf('image')"
-                        :key="key"
-                        :name="key"
-                    />
+                <template #display>
+                    <section :class="$style.group">
+                        <h2>Motif</h2>
+                        <VChoiceSetting
+                            v-for="key in CHOICE_KEYS"
+                            :key="key"
+                            :name="key"
+                        />
+                        <VRangeSetting
+                            v-for="key in rangesOf('pattern')"
+                            :key="key"
+                            :name="key"
+                        />
+                        <VRangeSetting name="wave" />
+                    </section>
+                    <section :class="$style.group">
+                        <h2>Matière</h2>
+                        <VPaletteSetting />
+                        <VRangeSetting
+                            v-for="key in rangesOf('matter')"
+                            :key="key"
+                            :name="key"
+                        />
+                    </section>
                 </template>
-                <template #matter>
-                    <VPaletteSetting />
-                    <VRangeSetting
-                        v-for="key in rangesOf('matter')"
-                        :key="key"
-                        :name="key"
+                <template #microphone>
+                    <VSlider
+                        v-model="session.reactivity"
+                        label="Réactivité, de douce à nerveuse"
+                        :min="0"
+                        :max="1"
+                        :step="0.05"
                     />
-                </template>
-                <template #sound>
-                    <VMapping />
                     <template v-if="capture">
                         <VMeters />
                         <VDetection />
@@ -164,7 +168,7 @@ useShortcuts({
     @include from-desktop {
         display: grid;
         height: 100dvh;
-        grid-template-columns: 1fr 27rem;
+        grid-template-columns: 1fr 30rem;
     }
 }
 
@@ -212,15 +216,11 @@ useShortcuts({
 .top {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-
-    > button {
-        flex: none;
-    }
+    gap: 0.6rem;
 }
 
 .title {
+    margin-right: auto;
     font-family: 'Anybody Variable', 'Arial Black', sans-serif;
     font-size: 1.5rem;
     font-stretch: 130%;
@@ -247,6 +247,11 @@ useShortcuts({
     background: $color-text;
     color: $color-ground;
     font-weight: 600;
+}
+
+.group {
+    display: grid;
+    gap: 0.25rem;
 }
 
 .note {

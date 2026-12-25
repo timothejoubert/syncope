@@ -1,5 +1,5 @@
 {
-    "version": 3,
+    "version": 4,
     "label": "Carrés tournants",
     "settings": {
         "shape": "band",
@@ -26,30 +26,15 @@
         "grid": null,
         "field": null,
         "effect": null,
-        "density": null,
-        "amount": null,
-        "gradient": null,
-        "grain": null,
-        "dither": null,
-        "glitch": null,
-        "flash": null,
-        "speed": null,
         "palette": null
     },
     "palettes": [],
-    "routes": {
-        "wave": {
-            "signal": "bass",
-            "limits": [
-                0,
-                1
-            ],
-            "isInverted": false
-        },
+    "motions": {
         "density": null,
         "amount": null,
         "gradient": null,
         "grain": {
+            "mode": "sound",
             "signal": "treble",
             "limits": [
                 0.62,
@@ -60,7 +45,16 @@
         "dither": null,
         "glitch": null,
         "flash": null,
-        "speed": null
+        "speed": null,
+        "wave": {
+            "mode": "sound",
+            "signal": "bass",
+            "limits": [
+                0,
+                1
+            ],
+            "isInverted": false
+        }
     },
     "reactivity": 0.5
 }

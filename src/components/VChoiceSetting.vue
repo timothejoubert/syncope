@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { MODES } from '~/constants/motions'
 import { useSession } from '~/composables/use-session'
 import { CHOICES, keysOf, type ChoiceKey } from '~/constants/settings'
 import VSetting from '~/components/VSetting.vue'
@@ -27,18 +28,19 @@ const allowed = computed({
         if (next?.[0] && !next.includes(value.value)) settings.value[props.name] = next[0]
     },
 })
-const varies = computed({
-    get: () => allowed.value !== null,
-    set: (on) => {
-        allowed.value = on ? keysOf(options.value) : null
+const mode = computed({
+    get: () => allowed.value ? 'random' : 'fixed',
+    set: (next) => {
+        allowed.value = next === 'random' ? keysOf(options.value) : null
     },
 })
 </script>
 
 <template>
     <VSetting
-        v-model:varies="varies"
+        v-model="mode"
         :label="CHOICES[name].label"
+        :modes="{ fixed: MODES.fixed, random: MODES.random }"
     >
         <select
             v-model="value"
@@ -52,9 +54,11 @@ const varies = computed({
                 {{ label }}
             </option>
         </select>
-        <template #variation>
+        <template
+            v-if="allowed"
+            #options
+        >
             <div
-                v-if="allowed"
                 :class="$style.options"
                 role="group"
                 :aria-label="`${CHOICES[name].label} : options du hasard`"
@@ -80,8 +84,7 @@ const varies = computed({
 <style lang="scss" module>
 .options {
     display: grid;
-    padding-top: 0.4rem;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(3, auto);
 }
 
 .option {

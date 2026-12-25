@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { MODES } from '~/constants/motions'
 import { usePresets } from '~/composables/use-presets'
 import { useSession } from '~/composables/use-session'
 import { isSamePalette, PALETTES, type Palette } from '~/constants/palettes'
@@ -32,10 +33,10 @@ const palette = computed({
     },
 })
 const allowed = computed(() => session.value.variations.palette)
-const varies = computed({
-    get: () => allowed.value !== null,
-    set: (on) => {
-        session.value.variations.palette = on ? withPalette([...known.value], palette.value) : null
+const mode = computed({
+    get: () => allowed.value ? 'random' : 'fixed',
+    set: (next) => {
+        session.value.variations.palette = next === 'random' ? withPalette([...known.value], palette.value) : null
     },
 })
 const shown = computed(() => unique([...known.value, ...(allowed.value ?? []), palette.value]))
@@ -62,62 +63,63 @@ function toggleAllowed(target: Palette) {
 
 <template>
     <VSetting
-        v-model:varies="varies"
+        v-model="mode"
         label="Palette"
+        :modes="{ fixed: MODES.fixed, random: MODES.random }"
     >
         <div :class="$style.colors">
-            <label
+            <input
                 v-for="(label, i) in COLORS"
                 :key="label"
+                type="color"
+                :class="$style.color"
+                :aria-label="label"
+                :title="label"
+                :value="palette[i]"
+                @input="setColor(i, $event)"
             >
-                {{ label }}
-                <input
-                    type="color"
-                    :class="$style.color"
-                    :value="palette[i]"
-                    @input="setColor(i, $event)"
-                >
-            </label>
         </div>
-        <ul :class="$style.palettes">
-            <li
-                v-for="(option, i) in shown"
-                :key="option.join()"
-                :class="$style.palette"
-            >
-                <button
-                    type="button"
-                    :class="$style.swatch"
-                    :style="{ '--background': option[0], '--middle': option[1], '--ink': option[2] }"
-                    :aria-label="`Palette ${i + 1}`"
-                    :aria-pressed="isSamePalette(option, palette)"
-                    @click="palette = option"
-                />
-                <input
-                    v-if="allowed"
-                    type="checkbox"
-                    :aria-label="`Palette ${i + 1} permise au hasard`"
-                    :checked="has(allowed, option)"
-                    :disabled="allowed.length === 1 && has(allowed, option)"
-                    @change="toggleAllowed(option)"
+        <template #options>
+            <ul :class="$style.palettes">
+                <li
+                    v-for="(option, i) in shown"
+                    :key="option.join()"
+                    :class="$style.palette"
                 >
-            </li>
-        </ul>
-        <button
-            v-if="isKept || !has(known, palette)"
-            type="button"
-            :class="$style.keep"
-            @click="toggleKept"
-        >
-            {{ isKept ? 'Retirer de mes palettes' : 'Garder cette palette' }}
-        </button>
+                    <button
+                        type="button"
+                        :class="$style.swatch"
+                        :style="{ '--background': option[0], '--middle': option[1], '--ink': option[2] }"
+                        :aria-label="`Palette ${i + 1}`"
+                        :aria-pressed="isSamePalette(option, palette)"
+                        @click="palette = option"
+                    />
+                    <input
+                        v-if="allowed"
+                        type="checkbox"
+                        :aria-label="`Palette ${i + 1} permise au hasard`"
+                        :checked="has(allowed, option)"
+                        :disabled="allowed.length === 1 && has(allowed, option)"
+                        @change="toggleAllowed(option)"
+                    >
+                </li>
+            </ul>
+            <button
+                v-if="isKept || !has(known, palette)"
+                type="button"
+                :class="$style.keep"
+                @click="toggleKept"
+            >
+                {{ isKept ? 'Retirer de mes palettes' : 'Garder cette palette' }}
+            </button>
+        </template>
     </VSetting>
 </template>
 
 <style lang="scss" module>
 .colors {
     display: grid;
-    gap: 0.6rem;
+    gap: 0.4rem;
     grid-template-columns: repeat(3, 1fr);
 }
 
@@ -127,7 +129,6 @@ function toggleAllowed(target: Palette) {
     height: $control-height;
     padding: 0;
     border: 1px solid $color-line;
-    margin-top: 0.25rem;
     background: none;
     cursor: pointer;
 }
@@ -136,7 +137,6 @@ function toggleAllowed(target: Palette) {
     display: grid;
     gap: 0.6rem;
     grid-template-columns: repeat(auto-fill, minmax(3rem, 1fr));
-    margin-block: 0.9rem;
 }
 
 .palette {

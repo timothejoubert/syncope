@@ -129,7 +129,8 @@ quand. Le battement reste géré par le mappage.
 - **Source** : le micro.
 - **Une seule app**, sans second mode : le plein écran masque les réglages.
 - **Utilisateur** : Timothé. Aucune échéance.
-- **Panneau** : quatre onglets, Image, Matière, Son, Réactions. Presets, Hasard
+- **Panneau** (revu le 2026-12-25) : trois onglets, Affichage, Micro, Réactions.
+  Chaque réglage d'Affichage a un mode : Fixe, Son, Aléatoire ou Va-et-vient. Presets, Hasard
   et Simuler restent visibles, et une touche masque le panneau. Un repère
   signale les curseurs pilotés par le son.
 - **Simuler** : des boutons pour le battement (au tempo choisi), la phrase, le

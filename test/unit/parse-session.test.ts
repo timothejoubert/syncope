@@ -1,47 +1,61 @@
 import { describe, expect, it } from 'vitest'
 import presets from 'virtual:presets'
+import { defaultMotions } from '~/constants/motions'
 import { PALETTES } from '~/constants/palettes'
 import { DEFAULT_SETTINGS } from '~/constants/settings'
-import { defaultRoutes } from '~/constants/signals'
 import { parseSession } from '~/utils/parse-session'
 import { randomSettings } from '~/utils/random-settings'
-import { fixedVariations, openVariations } from '~/utils/variations'
+import { openVariations } from '~/utils/variations'
 
 describe('parseSession', () => {
     it('keeps a valid session through JSON', () => {
         const session = parseSession({
             label: 'Essai',
             settings: randomSettings(DEFAULT_SETTINGS, openVariations()),
-            variations: { ...openVariations(), grain: null, density: [10, 60] },
+            variations: { ...openVariations(), grid: null },
             palettes: [['#000000', '#123456', '#ffffff']],
-            routes: { ...defaultRoutes(), density: { signal: 'onset', limits: [12, 30], isInverted: true }, wave: null },
+            motions: {
+                ...defaultMotions(),
+                density: { mode: 'sound', signal: 'onset', limits: [12, 30], isInverted: true },
+                speed: { mode: 'alternate', limits: [0.5, 2], seconds: 12 },
+                dither: { mode: 'random', limits: [0, 0.4], seconds: 3 },
+                wave: null,
+            },
             reactivity: 0.8,
         })
-        expect(session.routes.density).toEqual({ signal: 'onset', limits: [12, 30], isInverted: true })
-        expect(session.routes.wave).toBeNull()
+        expect(session.motions.density).toEqual({ mode: 'sound', signal: 'onset', limits: [12, 30], isInverted: true })
+        expect(session.motions.speed).toEqual({ mode: 'alternate', limits: [0.5, 2], seconds: 12 })
+        expect(session.motions.wave).toBeNull()
         expect(parseSession(JSON.parse(JSON.stringify(session)))).toEqual(session)
     })
 
     it.each([null, 'text', 12, [], { settings: null, routes: [] }])('falls back to the defaults for %j', (value) => {
         expect(parseSession(value)).toEqual({
-            version: 3,
+            version: 4,
             label: '',
             settings: DEFAULT_SETTINGS,
             variations: openVariations(),
             palettes: [],
-            routes: defaultRoutes(),
+            motions: defaultMotions(),
             reactivity: 0.5,
         })
     })
 
     it('drops unknown or out of range values and keeps the rest', () => {
-        const { settings, routes } = parseSession({
+        const { settings, motions } = parseSession({
             settings: { shape: 'toString', grid: 'rings', palette: 'gold', density: 900, grain: 'a lot', extra: 1 },
-            routes: { wave: { signal: 'bass', limits: [-1, 4] }, speed: { signal: 'drums', limits: [1, 2] } },
+            motions: {
+                wave: { mode: 'sound', signal: 'bass', limits: [-1, 4] },
+                speed: { mode: 'sound', signal: 'drums', limits: [1, 2] },
+                grain: { mode: 'random', limits: 'wide', seconds: 0 },
+                density: { mode: 'spin' },
+            },
         })
         expect(settings).toEqual({ ...DEFAULT_SETTINGS, grid: 'rings', density: 60 })
-        expect(routes.wave).toEqual({ signal: 'bass', limits: [0, 1], isInverted: false })
-        expect(routes.speed).toBeNull()
+        expect(motions.wave).toEqual({ mode: 'sound', signal: 'bass', limits: [0, 1], isInverted: false })
+        expect(motions.speed).toBeNull()
+        expect(motions.grain).toEqual({ mode: 'random', limits: [0.05, 0.55], seconds: 0.5 })
+        expect(motions.density).toBeNull()
     })
 
     it('opens a version 1 session, whose palette was a key', () => {
@@ -49,7 +63,7 @@ describe('parseSession', () => {
     })
 
     it('turns the strengths of version 2 into limits', () => {
-        const { routes } = parseSession({
+        const { motions } = parseSession({
             version: 2,
             settings: { density: 33, grain: 0.8, glitch: 0.6 },
             routes: {
@@ -59,25 +73,24 @@ describe('parseSession', () => {
                 glitch: { signal: null, strength: 0.5 },
             },
         })
-        expect(routes.wave).toEqual({ signal: 'mid', limits: [0, 0.5], isInverted: false })
-        expect(routes.density).toEqual({ signal: 'bass', limits: [20, 33], isInverted: true })
-        expect(routes.grain).toEqual({ signal: 'treble', limits: [0.8, 1], isInverted: false })
-        expect(routes.glitch).toBeNull()
+        expect(motions.wave).toEqual({ mode: 'sound', signal: 'mid', limits: [0, 0.5], isInverted: false })
+        expect(motions.density).toEqual({ mode: 'sound', signal: 'bass', limits: [20, 33], isInverted: true })
+        expect(motions.grain).toEqual({ mode: 'sound', signal: 'treble', limits: [0.8, 1], isInverted: false })
+        expect(motions.glitch).toBeNull()
     })
 
     it('always allows the current value', () => {
         const { variations } = parseSession({
-            settings: { shape: 'band', density: 60, palette: ['#000000', '#111111', '#222222'] },
-            variations: { shape: ['line'], density: [8, 20], palette: [PALETTES.red] },
+            settings: { shape: 'band', palette: ['#000000', '#111111', '#222222'] },
+            variations: { shape: ['line'], palette: [PALETTES.red] },
         })
         expect(variations.shape).toEqual(['line', 'band'])
-        expect(variations.density).toEqual([8, 60])
         expect(variations.palette).toHaveLength(2)
     })
 
     it('falls back when variations are unusable', () => {
-        const { variations } = parseSession({ variations: { shape: ['star'], density: [20, 8], grain: null } })
-        expect(variations).toEqual({ ...openVariations(), grain: null })
+        const { variations } = parseSession({ variations: { shape: ['star'], grid: null } })
+        expect(variations).toEqual({ ...openVariations(), grid: null })
     })
 
     it('reads every saved preset without changing it', () => {
@@ -85,7 +98,15 @@ describe('parseSession', () => {
         for (const preset of presets) expect(parseSession(preset)).toEqual(preset)
     })
 
-    it('keeps everything fixed when asked', () => {
-        expect(parseSession({ variations: fixedVariations() }).variations).toEqual(fixedVariations())
+    it('turns the routes and random limits of version 3 into motions', () => {
+        const { motions } = parseSession({
+            version: 3,
+            variations: { density: [8, 30], grain: [0, 1], speed: null },
+            routes: { density: null, grain: { signal: 'treble', limits: [0.2, 0.6], isInverted: true }, speed: null, wave: null },
+        })
+        expect(motions.density).toEqual({ mode: 'random', limits: [8, 30], seconds: 8 })
+        expect(motions.grain).toEqual({ mode: 'sound', signal: 'treble', limits: [0.2, 0.6], isInverted: true })
+        expect(motions.speed).toBeNull()
+        expect(motions.wave).toBeNull()
     })
 })

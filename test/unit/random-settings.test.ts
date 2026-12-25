@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_SETTINGS, RANGE_KEYS } from '~/constants/settings'
+import { DEFAULT_SETTINGS } from '~/constants/settings'
 import { parseSession } from '~/utils/parse-session'
 import { randomSettings } from '~/utils/random-settings'
-import { fixedVariations, openVariations } from '~/utils/variations'
+import { openVariations, type Variations } from '~/utils/variations'
+
+const fixed: Variations = { shape: null, grid: null, field: null, effect: null, palette: null }
 
 describe('randomSettings', () => {
     it('only draws valid settings', () => {
@@ -13,18 +15,12 @@ describe('randomSettings', () => {
     })
 
     it('changes only the seed when everything is fixed', () => {
-        const settings = randomSettings(DEFAULT_SETTINGS, fixedVariations(), () => 0.5)
-        expect(settings).toEqual({ ...DEFAULT_SETTINGS, seed: 10 })
+        expect(randomSettings(DEFAULT_SETTINGS, fixed, () => 0.5)).toEqual({ ...DEFAULT_SETTINGS, seed: 10 })
     })
 
-    it.each([0, 0.4, 0.999999])('stays within narrow limits (%d)', (value) => {
-        const variations = { ...fixedVariations(), shape: ['arc' as const], density: [12, 14] as [number, number], grain: [0.3, 0.6] as [number, number] }
-        const settings = randomSettings(DEFAULT_SETTINGS, variations, () => value)
-        expect(settings.shape).toBe('arc')
-        for (const key of RANGE_KEYS) {
-            const [low, high] = variations[key] ?? [DEFAULT_SETTINGS[key], DEFAULT_SETTINGS[key]]
-            expect(settings[key]).toBeGreaterThanOrEqual(low)
-            expect(settings[key]).toBeLessThanOrEqual(high)
-        }
+    it.each([0, 0.4, 0.999999])('picks among the allowed options (%d)', (value) => {
+        const settings = randomSettings(DEFAULT_SETTINGS, { ...fixed, shape: ['arc', 'band'] }, () => value)
+        expect(['arc', 'band']).toContain(settings.shape)
+        expect(settings.grid).toBe(DEFAULT_SETTINGS.grid)
     })
 })
