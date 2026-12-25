@@ -2,7 +2,7 @@
 
 Cocher un point dans le commit qui le termine.
 
-- [ ] Choisir le nom, puis renommer dossier, paquet, titre et clé de stockage
+- [x] Choisir le nom, puis renommer dossier, paquet, titre et clé de stockage
 - [ ] Régler les signaux sur de la vraie musique (surtout « Attaques »)
 
 ## Collection

@@ -15,7 +15,7 @@ function read(raw: string) {
 
 /** The render being edited, kept between visits: image settings, sound mapping and reactivity. */
 export const useSession = createGlobalState(() => {
-    const session = useLocalStorage<Session>('pattern-generator:session', parseSession(null), {
+    const session = useLocalStorage<Session>('syncope:session', parseSession(null), {
         serializer: { read, write: JSON.stringify },
     })
     const previous = ref<Settings[]>([])

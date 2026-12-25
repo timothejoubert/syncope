@@ -1,5 +1,5 @@
 {
-    "name": "generateur-motifs",
+    "name": "syncope",
     "version": "0.0.0",
     "private": true,
     "description": "Outil web qui génère des visuels à partir de formes simples, réactif au son",

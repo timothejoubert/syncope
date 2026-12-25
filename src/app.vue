@@ -27,7 +27,7 @@ watch(capture, (active) => {
         </div>
         <div :class="$style.panel">
             <h1 :class="$style.title">
-                Générateur de motifs
+                Syncope
             </h1>
             <div :class="$style.actions">
                 <button

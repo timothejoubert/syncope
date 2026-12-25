@@ -1,6 +1,6 @@
-# Générateur de motifs
+# Syncope
 
-Nom provisoire. Outil web pour créer des visuels à partir de formes simples :
+Outil web pour créer des visuels à partir de formes simples :
 une forme répétée, déformée par un champ, dans une matière tramée ou grainée,
 avec un mappage du son du micro vers l'image.
 

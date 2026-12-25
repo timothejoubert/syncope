@@ -1,4 +1,4 @@
-# Générateur de motifs
+# Syncope
 
 Outil web de création d'images génératives, réactif au son. Premier usage :
 créer une image ; la projection en direct vient après.
