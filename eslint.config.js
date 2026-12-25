@@ -6,7 +6,7 @@ import tseslint from 'typescript-eslint'
 
 // Mirrors the stylistic setup of @nuxt/eslint used in the other projects
 export default tseslint.config(
-    { ignores: ['dist', 'node_modules', '.agents', '.claude', 'docs/prototype'] },
+    { ignores: ['dist', 'node_modules', '.agents', '.claude', 'docs/prototype', 'src/vendor'] },
     js.configs.recommended,
     ...tseslint.configs.recommended,
     ...pluginVue.configs['flat/recommended'],

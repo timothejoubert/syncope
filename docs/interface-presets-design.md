@@ -150,8 +150,11 @@ quand. Le battement reste géré par le mappage.
 3. **Les réactions et les transitions**, réglées avec Simuler.
 4. **La détection au micro** : tempo, phrase, drop, ambiance, silence.
 
-En parallèle de la première étape, un court essai de détection, sans interface,
-pour ne pas découvrir ses limites à la fin.
+En parallèle de la première étape, un essai de détection directement dans l'app,
+pour ne pas découvrir ses limites à la fin. Il s'appuie sur beatsense
+(`src/vendor/beatsense/`), pas sur un détecteur fait maison : son auteur mesure
+un score de drop (F1) de 0,35 au micro d'ordinateur simulé, contre 0,06 pour ses
+anciennes règles fixes. L'ambiance reste à faire.
 
 ## Faits vérifiés
 
@@ -163,9 +166,10 @@ pour ne pas découvrir ses limites à la fin.
 
 ## Risques
 
-- **La détection au micro** est l'inconnue principale. Attendu, non mesuré : le
-  tempo correct sur une musique rythmée, le drop avec des erreurs, le genre
-  musical peu fiable. D'où l'ambiance (calme ou intense, sombre ou brillante) à
+- **La détection au micro** est l'inconnue principale. Le tempo est exact sur des
+  rythmes artificiels, à vérifier sur de vrais morceaux. Des drops seront ratés
+  ou inventés : un faux drop doit rester beau, un drop raté ne doit pas figer
+  l'image. Le genre musical est peu fiable. D'où l'ambiance (calme ou intense, sombre ou brillante) à
   la place du style.
 - **La monotonie** : un seul preset doit tenir toute une soirée.
 - **La photosensibilité** : des flashs rapides peuvent déclencher une crise. Le

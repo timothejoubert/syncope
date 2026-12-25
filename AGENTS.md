@@ -21,6 +21,9 @@ Cible Baseline : *Widely available*, avec WebGL2.
 - `src/engine/` : dessine des réglages dans un canvas, sans rien savoir de Vue.
   Un seul contexte WebGL sert tous les canvas.
 - `src/utils/track-signals.ts` : spectre → cinq signaux de 0 à 1 (fonctions pures).
+- `src/composables/use-detection.ts` : tempo, mesures, sections et drops, avec
+  `src/vendor/beatsense/` (copie compilée, ne pas la modifier ; voir son
+  README). `realtime-bpm-analyzer` ne sert qu'à contrôler le tempo.
 - `src/composables/use-playback.ts` : l'horloge. Publie une `frame` que la
   scène, les graphiques et les jauges dessinent.
 - `src/utils/parse-session.ts` : relit une session enregistrée en gardant ce

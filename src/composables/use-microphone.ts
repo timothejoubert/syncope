@@ -5,6 +5,7 @@ import { createSignalTracker } from '~/utils/track-signals'
 interface Capture {
     stream: MediaStream
     context: AudioContext
+    source: MediaStreamAudioSourceNode
     analyser: AnalyserNode
     bins: Uint8Array<ArrayBuffer>
     track: ReturnType<typeof createSignalTracker>
@@ -33,12 +34,14 @@ export const useMicrophone = createGlobalState(() => {
             stream = await navigator.mediaDevices.getUserMedia({ audio })
             const context = new AudioContext()
             const analyser = new AnalyserNode(context, { fftSize: 2048, smoothingTimeConstant: 0.5 })
-            context.createMediaStreamSource(stream).connect(analyser)
+            const source = context.createMediaStreamSource(stream)
+            source.connect(analyser)
             await context.resume()
             stream.getAudioTracks()[0]?.addEventListener('ended', stop)
             capture.value = {
                 stream,
                 context,
+                source,
                 analyser,
                 bins: new Uint8Array(analyser.frequencyBinCount),
                 track: createSignalTracker(context.sampleRate / analyser.fftSize),

@@ -20,6 +20,9 @@ importers:
       '@vueuse/core':
         specifier: ^15.1.0
         version: 15.1.0(vue@3.5.48(typescript@6.0.3))
+      realtime-bpm-analyzer:
+        specifier: ^6.3.1
+        version: 6.3.1
       vue:
         specifier: ^3.5.48
         version: 3.5.48(typescript@6.0.3)
@@ -1125,6 +1128,9 @@ packages:
   readdirp@5.1.1:
     resolution: {integrity: sha512-Kko+Y5XQ6fM+Ce3dq3m9YGxnacYZYl9cA1wZjaF3Vbry2L3i1qVg8+CAgNPsXRArPMUMCaOR7oa9Nqntc43JKA==}
     engines: {node: '>= 20.19.0'}
+
+  realtime-bpm-analyzer@6.3.1:
+    resolution: {integrity: sha512-615BkXrCOriIqzsKes4XpZ2xq40vKt1wwU2oiDXgPSgkbX1Hqv1zBcyqU44ukjbPEaggqRybMyoY1vJUdyqjFg==}
 
   rolldown@1.6.0:
     resolution: {integrity: sha512-H0C5vEUKNnSf+RE2ZAx4VHMOX8taWVXwTaQTXVvluKxJyew/IBeyK+WzAIobk4CkV7RGkxb43SVnggpsk4O3MQ==}
@@ -2370,6 +2376,8 @@ snapshots:
       hookified: 3.3.1
 
   readdirp@5.1.1: {}
+
+  realtime-bpm-analyzer@6.3.1: {}
 
   rolldown@1.6.0:
     dependencies:

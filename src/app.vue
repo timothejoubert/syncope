@@ -4,6 +4,7 @@ import { useMicrophone } from '~/composables/use-microphone'
 import { usePlayback } from '~/composables/use-playback'
 import { useSession } from '~/composables/use-session'
 import { PRESETS } from '~/constants/presets'
+import VDetection from '~/components/VDetection.vue'
 import VMapping from '~/components/VMapping.vue'
 import VMeters from '~/components/VMeters.vue'
 import VPresetButton from '~/components/VPresetButton.vue'
@@ -64,7 +65,10 @@ watch(capture, (active) => {
             >
                 {{ error || (capture ? 'Micro actif. Le son reste dans cette page.' : '') }}
             </p>
-            <VMeters v-if="capture" />
+            <template v-if="capture">
+                <VDetection />
+                <VMeters />
+            </template>
             <VSettings />
             <details
                 :open="isMappingOpen"
