@@ -1,0 +1,88 @@
+:root {
+    color-scheme: dark;
+
+    // Keeps a focused control clear of the pinned image on small screens.
+    scroll-padding-top: 48dvh;
+
+    @include from-desktop {
+        scroll-padding-top: 0;
+    }
+}
+
+* {
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: $color-deep;
+    color: $color-pink;
+    font: 1rem/1.5 'Instrument Sans Variable', system-ui, sans-serif;
+}
+
+h1,
+h2,
+p,
+ul,
+figure {
+    padding: 0;
+    margin: 0;
+}
+
+h1,
+h2 {
+    font-family: 'Anybody Variable', 'Arial Black', sans-serif;
+    font-stretch: 130%;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+ul {
+    list-style: none;
+}
+
+canvas {
+    display: block;
+    width: 100%;
+}
+
+button,
+select {
+    min-height: $control-height;
+    padding: 0 0.9rem;
+    border: 1px solid $color-pink;
+    border-radius: 0;
+    background: $color-deep;
+    color: inherit;
+    font: inherit;
+}
+
+button {
+    cursor: pointer;
+
+    &:disabled {
+        cursor: default;
+        opacity: 0.5;
+    }
+}
+
+select {
+    width: 100%;
+}
+
+input[type='range'] {
+    width: 100%;
+    height: $control-height;
+    margin: 0;
+    accent-color: $color-pink;
+
+    &:disabled {
+        opacity: 0.35;
+    }
+}
+
+:focus-visible {
+    outline: 3px solid $color-pink;
+    outline-offset: 3px;
+}

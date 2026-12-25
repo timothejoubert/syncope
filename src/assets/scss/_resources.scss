@@ -1,0 +1,11 @@
+$color-deep: #08087a;
+$color-pink: #ffd3cd;
+$color-violet: #9d96ff;
+$color-cyan: #7fe0e6;
+$control-height: 2.75rem;
+
+@mixin from-desktop {
+    @media (width >= 60rem) {
+        @content;
+    }
+}
