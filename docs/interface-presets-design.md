@@ -25,7 +25,7 @@ les transitions et Simuler ne le sont pas encore.
 - **Plage** : le mini et le maxi entre lesquels Syncope peut faire varier un
   réglage. Sans plage, un réglage est fixe. *Éviter : verrou, dérive.*
 - **Mappage** : le lien immédiat entre un signal sonore et un réglage, avec une
-  force. *Éviter : routing.*
+  plage d'action. *Éviter : routing.*
 - **Réaction** : ce qui change à un moment musical (phrase, drop, changement
   d'ambiance, silence). *Éviter : événement, trigger.*
 - **Simuler** : déclencher une réaction à la main, sans musique. *Éviter :

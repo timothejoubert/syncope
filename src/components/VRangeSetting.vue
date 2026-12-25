@@ -12,7 +12,7 @@ const props = defineProps<{ name: RangeKey }>()
 
 const { session } = useSession()
 const range = computed(() => RANGES[props.name])
-const signal = computed(() => session.value.routes[props.name].signal)
+const route = computed(() => session.value.routes[props.name])
 
 const value = computed({
     get: () => session.value.settings[props.name],
@@ -39,11 +39,18 @@ const varies = computed({
 </script>
 
 <template>
+    <p
+        v-if="route"
+        :class="$style.mapped"
+    >
+        <strong>{{ range.label }}</strong>
+        suit : {{ SIGNALS[route.signal].label }}, de {{ route.limits[0].toLocaleString('fr') }} à {{ route.limits[1].toLocaleString('fr') }}. Se règle dans Son.
+    </p>
     <VSetting
+        v-else
         v-model:varies="varies"
         :label="range.label"
         :value="value.toLocaleString('fr')"
-        :signal="signal ? SIGNALS[signal].label : undefined"
     >
         <input
             v-model.number="value"
@@ -58,6 +65,7 @@ const varies = computed({
                 v-if="limits"
                 v-model="limits"
                 :label="range.label"
+                :captions="['Hasard min', 'Hasard max']"
                 :min="range.min"
                 :max="range.max"
                 :step="range.step"
@@ -65,3 +73,14 @@ const varies = computed({
         </template>
     </VSetting>
 </template>
+
+<style lang="scss" module>
+.mapped {
+    color: $color-muted;
+
+    > strong {
+        color: $color-text;
+        font-weight: 600;
+    }
+}
+</style>

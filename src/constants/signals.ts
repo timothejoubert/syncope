@@ -1,4 +1,6 @@
-import { keysOf, RANGE_KEYS, type RangeKey } from '~/constants/settings'
+import { keysOf, RANGES, type RangeKey } from '~/constants/settings'
+import { clamp } from '~/utils/clamp'
+import type { Limits } from '~/utils/variations'
 
 interface Signal {
     label: string
@@ -24,21 +26,35 @@ export const SIGNAL_KEYS = keysOf(SIGNALS)
 export type SignalLevels = Record<SignalKey, number>
 export const silence = (): SignalLevels => ({ bass: 0, mid: 0, treble: 0, volume: 0, onset: 0 })
 
-/** `wave` is the pulse that travels outwards from the centre of the image. */
-export type RouteKey = 'wave' | RangeKey
-export const ROUTE_KEYS: RouteKey[] = ['wave', ...RANGE_KEYS]
+/** What sound can drive. `wave` is the pulse that travels outwards from the centre of the image. */
+export const ROUTE_RANGES = {
+    wave: { label: 'Onde depuis le centre', min: 0, max: 1, step: 0.05 },
+    ...RANGES,
+}
+export type RouteKey = keyof typeof ROUTE_RANGES
+export const ROUTE_KEYS = keysOf(ROUTE_RANGES)
 
 export interface Route {
-    signal: SignalKey | null
-    /** From -1 to 1, or from 0 to 1 for the wave. */
-    strength: number
+    signal: SignalKey
+    /** What the sound sweeps through, from silence to full level. */
+    limits: Limits
+    /** Silence then sits at the high limit. */
+    isInverted: boolean
 }
-export type Routes = Record<RouteKey, Route>
+export type Routes = Record<RouteKey, Route | null>
 
-export const minStrength = (key: RouteKey) => key === 'wave' ? 0 : -1
+/** Sweeps from `start` over a share of the whole range, downwards when negative. By default, half of it towards the roomier side. */
+export function createRoute(key: RouteKey, signal: SignalKey, start: number, share?: number): Route {
+    const { min, max, step } = ROUTE_RANGES[key]
+    const reach = share ?? (start > (min + max) / 2 ? -0.5 : 0.5)
+    const steps = Math.round((start + reach * (max - min)) / step)
+    // Decimal steps leave noise such as 0.9500000000000001.
+    const end = clamp(Number((steps * step).toFixed(2)), min, max)
+    return { signal, limits: end < start ? [end, start] : [start, end], isInverted: reach < 0 }
+}
 
 export const defaultRoutes = (): Routes => ({
-    ...Object.fromEntries(RANGE_KEYS.map(key => [key, { signal: null, strength: 0.5 }])) as Record<RangeKey, Route>,
-    wave: { signal: 'bass', strength: 1 },
-    grain: { signal: 'treble', strength: 0.4 },
+    ...Object.fromEntries(ROUTE_KEYS.map(key => [key, null])) as Record<RangeKey, null>,
+    wave: createRoute('wave', 'bass', 0, 1),
+    grain: createRoute('grain', 'treble', RANGES.grain.initial, 0.4),
 })

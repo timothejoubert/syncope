@@ -139,9 +139,10 @@ useShortcuts({
                     />
                 </template>
                 <template #sound>
+                    <VMapping />
                     <template v-if="capture">
-                        <VDetection />
                         <VMeters />
+                        <VDetection />
                     </template>
                     <p
                         v-else
@@ -149,7 +150,6 @@ useShortcuts({
                     >
                         Active le micro pour voir ce qu'il capte. Le son reste dans cette page.
                     </p>
-                    <VMapping />
                 </template>
                 <template #reactions>
                     <VReactions />

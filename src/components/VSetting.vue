@@ -2,8 +2,6 @@
 defineProps<{
     label: string
     value?: string | number
-    /** Sound signal that moves this setting. */
-    signal?: string
 }>()
 
 const varies = defineModel<boolean>('varies', { required: true })
@@ -18,10 +16,6 @@ const varies = defineModel<boolean>('varies', { required: true })
         <p :class="$style.head">
             <span :class="$style.label">{{ label }}</span>
             <span>{{ value }}</span>
-            <span
-                v-if="signal"
-                :class="$style.signal"
-            >suit : {{ signal }}</span>
             <label :class="$style.varies">
                 <input
                     v-model="varies"
@@ -52,10 +46,6 @@ const varies = defineModel<boolean>('varies', { required: true })
 
 .label {
     font-weight: 600;
-}
-
-.signal {
-    color: $color-muted;
 }
 
 .varies {

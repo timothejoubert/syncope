@@ -1,5 +1,5 @@
 {
-    "version": 2,
+    "version": 3,
     "label": "Bandes tramées",
     "settings": {
         "shape": "band",
@@ -38,42 +38,29 @@
     },
     "palettes": [],
     "routes": {
-        "density": {
-            "signal": null,
-            "strength": 0.5
-        },
-        "amount": {
-            "signal": null,
-            "strength": 0.5
-        },
-        "gradient": {
-            "signal": null,
-            "strength": 0.5
-        },
-        "grain": {
-            "signal": "treble",
-            "strength": 0.4
-        },
-        "dither": {
-            "signal": null,
-            "strength": 0.5
-        },
-        "glitch": {
-            "signal": null,
-            "strength": 0.5
-        },
-        "flash": {
-            "signal": null,
-            "strength": 0.5
-        },
-        "speed": {
-            "signal": null,
-            "strength": 0.5
-        },
         "wave": {
             "signal": "bass",
-            "strength": 1
-        }
+            "limits": [
+                0,
+                1
+            ],
+            "isInverted": false
+        },
+        "density": null,
+        "amount": null,
+        "gradient": null,
+        "grain": {
+            "signal": "treble",
+            "limits": [
+                0,
+                0.4
+            ],
+            "isInverted": false
+        },
+        "dither": null,
+        "glitch": null,
+        "flash": null,
+        "speed": null
     },
     "reactivity": 0.5
 }

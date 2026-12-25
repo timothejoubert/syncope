@@ -30,6 +30,9 @@ Cible Baseline : *Widely available*, avec WebGL2.
   mappage, réactivité. En développement, « Enregistrer » y écrit
   (`vite/presets.ts`) ; en production, la liste est en lecture seule. Supprimer
   un preset = supprimer son fichier.
+- `src/constants/signals.ts` : ce que le son peut piloter. Une `Route` relie un
+  signal à une plage ; `null` = le son n'y touche pas. Un réglage relié ignore
+  sa propre valeur et Hasard. Tout le mappage se règle dans l'onglet Son.
 - `src/utils/variations.ts` : ce que Hasard peut changer. `null` = fixe, sinon
   des bornes ou une liste d'options, qui contiennent toujours la valeur en cours.
 - `src/utils/parse-session.ts` : relit un preset ou la session du navigateur en

@@ -3,9 +3,13 @@ import type { Limits } from '~/utils/variations'
 
 defineProps<{
     label: string
+    /** Shown before the low and high values. */
+    captions: [string, string]
     min: number
     max: number
     step: number
+    /** Where the value stands now, between the limits. */
+    live?: number
 }>()
 
 const limits = defineModel<Limits>({ required: true })
@@ -26,8 +30,10 @@ function set(isHigh: boolean, { target }: Event) {
         :style="{ '--low': (limits[0] - min) / (max - min), '--high': (limits[1] - min) / (max - min) }"
     >
         <p :class="$style.values">
-            <span>Hasard entre {{ limits[0].toLocaleString('fr') }}</span>
-            <span>et {{ limits[1].toLocaleString('fr') }}</span>
+            <span
+                v-for="(caption, i) in captions"
+                :key="caption"
+            >{{ caption }} : {{ limits[i]?.toLocaleString('fr') }}</span>
         </p>
         <!-- Two native inputs on one track: HTML has no range control with two thumbs. -->
         <div :class="$style.track">
@@ -36,13 +42,18 @@ function set(isHigh: boolean, { target }: Event) {
                 :key="i"
                 type="range"
                 :class="[$style.input, i === 0 && value > (min + max) / 2 && $style['input--above']]"
-                :aria-label="`${label}, ${i ? 'maximum' : 'minimum'} du hasard`"
+                :aria-label="`${label}, ${captions[i]?.toLowerCase()}`"
                 :min="min"
                 :max="max"
                 :step="step"
                 :value="value"
                 @input="set(i === 1, $event)"
             >
+            <span
+                v-if="live !== undefined"
+                :class="$style.live"
+                :style="{ '--live': (live - min) / (max - min) }"
+            />
         </div>
     </div>
 </template>
@@ -110,6 +121,19 @@ $thumb-width: 0.75rem;
 
         box-sizing: border-box;
     }
+}
+
+.live {
+    position: absolute;
+    z-index: 3;
+    top: calc(50% - 0.5rem);
+    left: calc(var(--live) * (100% - #{$thumb-width}) + #{$thumb-width * 0.5} - 0.5rem);
+    width: 1rem;
+    height: 1rem;
+    border: 3px solid $color-ground;
+    border-radius: 50%;
+    background: $color-text;
+    pointer-events: none;
 }
 
 // With both thumbs at the far right, the low one must stay reachable.

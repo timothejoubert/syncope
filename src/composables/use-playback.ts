@@ -5,7 +5,7 @@ import { useSession } from '~/composables/use-session'
 import type { Settings } from '~/constants/settings'
 import { SIGNAL_KEYS, silence } from '~/constants/signals'
 import { HISTORY_LENGTH, type Frame } from '~/engine/create-renderer'
-import { modulate } from '~/utils/modulate'
+import { follows, modulate } from '~/utils/modulate'
 import { follow } from '~/utils/track-signals'
 
 export interface LiveFrame extends Frame {
@@ -33,13 +33,12 @@ export const usePlayback = createGlobalState(() => {
 
     function compose(sound?: ReturnType<typeof listen>): LiveFrame {
         const { settings, routes } = session.value
-        const { signal, strength } = routes.wave
-        const wave = signal ? soundMix * strength : 0
+        const wave = routes.wave ? soundMix * routes.wave.limits[1] : 0
         return {
-            settings: modulate(settings, routes, levels, soundMix),
+            settings: modulate(settings, routes, levels),
             time,
             wave,
-            pulse: signal ? wave * levels[signal] : 0,
+            pulse: routes.wave ? soundMix * follows(routes.wave, levels) : 0,
             history,
             rawHistory,
             bins: sound?.bins,
@@ -55,14 +54,15 @@ export const usePlayback = createGlobalState(() => {
         if (!sound && soundMix < 0.01) soundMix = 0
 
         const { routes, reactivity } = session.value
-        const { signal } = routes.wave
+        const { wave } = routes
         // Fixed 60 Hz steps keep the travel speed identical on every display.
         for (pendingSteps += seconds * 60; pendingSteps >= 1; pendingSteps--) {
             for (const key of SIGNAL_KEYS) levels[key] = follow(levels[key], sound?.levels[key] ?? 0, reactivity)
             history.copyWithin(1, 0, HISTORY_LENGTH - 1)
             rawHistory.copyWithin(1, 0, HISTORY_LENGTH - 1)
-            history[0] = signal ? levels[signal] : 0
-            rawHistory[0] = signal && sound ? sound.raw[signal] : 0
+            // As a share of the high limit, which is how much the wave replaces the resting field.
+            history[0] = wave?.limits[1] ? follows(wave, levels) / wave.limits[1] : 0
+            rawHistory[0] = wave && sound ? sound.raw[wave.signal] : 0
         }
 
         const next = compose(sound)

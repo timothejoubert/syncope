@@ -1,15 +1,18 @@
-import { RANGE_KEYS, RANGES, type Settings } from '~/constants/settings'
+import { RANGE_KEYS, type Settings } from '~/constants/settings'
 import type { Route, Routes, SignalLevels } from '~/constants/signals'
-import { clamp } from '~/utils/clamp'
 
-const push = (route: Route, levels: SignalLevels) => route.signal ? route.strength * levels[route.signal] : 0
+/** Where a signal puts what it drives: one limit in silence, the other at full level. */
+export function follows({ signal, limits: [low, high], isInverted }: Route, levels: SignalLevels) {
+    const level = isInverted ? 1 - levels[signal] : levels[signal]
+    return low + (high - low) * level
+}
 
-/** Settings as heard: each mapped range moves by its signal, scaled to the range. */
-export function modulate(settings: Settings, routes: Routes, levels: SignalLevels, mix: number): Settings {
+/** Settings as heard: a mapped setting follows its signal and ignores its own value. */
+export function modulate(settings: Settings, routes: Routes, levels: SignalLevels): Settings {
     const live = { ...settings }
     for (const key of RANGE_KEYS) {
-        const { min, max } = RANGES[key]
-        live[key] = clamp(settings[key] + push(routes[key], levels) * mix * (max - min), min, max)
+        const route = routes[key]
+        if (route) live[key] = follows(route, levels)
     }
     return live
 }

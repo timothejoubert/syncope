@@ -1,5 +1,6 @@
 import { computed, ref } from 'vue'
 import { createGlobalState, useLocalStorage } from '@vueuse/core'
+import type { RouteKey } from '~/constants/signals'
 import { fixedVariations, VARIATION_KEYS } from '~/utils/variations'
 import { parseSession, type Session } from '~/utils/parse-session'
 import { randomSettings } from '~/utils/random-settings'
@@ -57,6 +58,10 @@ export const useSession = createGlobalState(() => {
         canUndo: computed(() => previous.value.length > 0),
         shuffle,
         varyAll,
-        varyingCount: computed(() => VARIATION_KEYS.filter(key => session.value.variations[key]).length),
+        /** Settings driven by the sound do not count: random draws cannot be seen on them. */
+        varyingCount: computed(() => {
+            const { variations, routes } = session.value
+            return VARIATION_KEYS.filter(key => variations[key] && !(key in routes && routes[key as RouteKey])).length
+        }),
     }
 })

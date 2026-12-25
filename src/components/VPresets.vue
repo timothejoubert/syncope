@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { usePresets } from '~/composables/use-presets'
 import { useSession } from '~/composables/use-session'
+import { silence } from '~/constants/signals'
+import { modulate } from '~/utils/modulate'
 import VPresetButton from '~/components/VPresetButton.vue'
 
 const { session, load } = useSession()
@@ -20,7 +22,7 @@ const { presets, status, isExisting, save, canSave } = usePresets()
                 <VPresetButton
                     :class="$style.preset"
                     :label="preset.label"
-                    :settings="preset.settings"
+                    :settings="modulate(preset.settings, preset.routes, silence())"
                     :aria-current="preset.label === session.label || undefined"
                     @click="load(preset)"
                 />
