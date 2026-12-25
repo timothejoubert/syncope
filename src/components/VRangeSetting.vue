@@ -10,17 +10,13 @@ import VSetting from '~/components/VSetting.vue'
 
 const props = defineProps<{ name: RangeKey }>()
 
-const { session } = useSession()
+const { session, setRange } = useSession()
 const range = computed(() => RANGES[props.name])
 const route = computed(() => session.value.routes[props.name])
 
 const value = computed({
     get: () => session.value.settings[props.name],
-    set: (next) => {
-        session.value.settings[props.name] = next
-        const limits = session.value.variations[props.name]
-        if (limits) session.value.variations[props.name] = holding(limits, next)
-    },
+    set: next => setRange(props.name, next),
 })
 const limits = computed({
     get: () => session.value.variations[props.name],

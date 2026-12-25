@@ -7,13 +7,20 @@ import VLimits from '~/components/VLimits.vue'
 
 const props = defineProps<{ name: RouteKey }>()
 
-const { session } = useSession()
+const { session, setRange } = useSession()
 const { frame } = usePlayback()
 
 const range = computed(() => ROUTE_RANGES[props.name])
 const route = computed(() => session.value.routes[props.name])
 const live = computed(() => props.name === 'wave' ? frame.value.pulse : frame.value.settings[props.name])
 
+/** The wave has no value of its own: without a signal, it stops. */
+const fixedValue = computed({
+    get: () => props.name === 'wave' ? null : session.value.settings[props.name],
+    set: (next) => {
+        if (props.name !== 'wave' && next !== null) setRange(props.name, next)
+    },
+})
 const signal = computed({
     get: () => route.value?.signal ?? null,
     set: (next: SignalKey | null) => {
@@ -31,13 +38,16 @@ const signal = computed({
         :aria-label="range.label"
         :class="$style.root"
     >
-        <span :class="$style.label">{{ range.label }}</span>
+        <span :class="$style.name">
+            <strong :class="$style.label">{{ range.label }}</strong>
+            {{ route ? '' : fixedValue?.toLocaleString('fr') }}
+        </span>
         <select
             v-model="signal"
             :aria-label="`${range.label}, signal`"
         >
             <option :value="null">
-                Aucun signal
+                {{ fixedValue === null ? 'Aucune' : 'Fixe' }}
             </option>
             <option
                 v-for="({ label }, key) in SIGNALS"
@@ -68,6 +78,16 @@ const signal = computed({
                 Inverser
             </label>
         </div>
+        <input
+            v-else-if="fixedValue !== null"
+            v-model.number="fixedValue"
+            type="range"
+            :class="$style.action"
+            :aria-label="`${range.label}, valeur fixe`"
+            :min="range.min"
+            :max="range.max"
+            :step="range.step"
+        >
     </div>
 </template>
 
@@ -79,6 +99,10 @@ const signal = computed({
     gap: 0.5rem 1rem;
     grid-template-columns: 1fr 1fr;
     padding-block: 0.75rem;
+}
+
+.name {
+    font-variant-numeric: tabular-nums;
 }
 
 .label {

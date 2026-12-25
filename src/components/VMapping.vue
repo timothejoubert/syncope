@@ -11,7 +11,7 @@ const { session } = useSession()
     <section :class="$style.root">
         <h2>Mappage</h2>
         <p :class="$style.note">
-            Choisis un signal, puis la plage que le son fait parcourir à l'effet. Le point montre où il en est.
+            Un effet fixe garde sa valeur. Relié à un signal, il parcourt la plage choisie, et le point montre où il en est.
         </p>
         <VSlider
             v-model="session.reactivity"
