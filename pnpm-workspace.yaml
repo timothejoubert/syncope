@@ -1,0 +1,8 @@
+allowBuilds:
+  # Native watcher for the sass CLI only; Vite compiles Sass without it
+  '@parcel/watcher': false
+
+overrides:
+  # stylelint-config-idiomatic-order pins stylelint-order 6, whose autofix uses the
+  # context.fix API removed in Stylelint 17: force the version that fixes on Stylelint 18
+  stylelint-order: ^9.0.0

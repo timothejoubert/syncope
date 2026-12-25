@@ -1,0 +1,31 @@
+# Logs et gestionnaires de paquets
+logs
+*.log
+npm-debug.log*
+package-lock.json
+
+# Dependency directories
+node_modules/
+
+# Optional npm cache directory
+.npm
+
+# Caches
+.cache/
+
+# dotenv environment variables file
+.env
+.env.test
+
+# macOS
+.DS_Store
+
+# Build
+dist/
+dist-ssr/
+
+# Editeur
+.vscode/
+
+# Git
+.gitconfig

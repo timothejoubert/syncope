@@ -1,0 +1,21 @@
+/// <reference types="vitest/config" />
+import path from 'node:path'
+import { defineConfig } from 'vite'
+import vue from '@vitejs/plugin-vue'
+
+export default defineConfig({
+    plugins: [vue()],
+    resolve: {
+        alias: { '~': path.resolve(import.meta.dirname, 'src') },
+    },
+    css: {
+        preprocessorOptions: {
+            scss: {
+                additionalData: '@use "~/assets/scss/_resources.scss" as *;',
+            },
+        },
+    },
+    test: {
+        include: ['test/**/*.test.ts'],
+    },
+})
