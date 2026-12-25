@@ -71,7 +71,7 @@ void main() {
   vec2 frag = vec2(gl_FragCoord.x, res.y - gl_FragCoord.y) / px;
   vec2 dot2 = floor(frag / 2.);
   // Dithering samples the image on coarse pixels, which gives the visible steps.
-  vec2 at = mix(frag, (dot2 + .5) * 2., step(.01, dither));
+  vec2 at = mix(frag, (dot2 + .5) * 2., smoothstep(0., .2, dither));
   vec2 size = res / px;
   vec2 p = at / size.y;
   vec2 centre = vec2(size.x / size.y, 1.) * .5;
@@ -100,14 +100,16 @@ void main() {
     mid2 = centre + vec2(cos(angle), sin(angle)) * (ring + .5) * w * aspect;
   } else {
     aspect = grid == 0 && effect != 3 ? 6. : 1.;
-    float col = floor(p.x / w);
-    float y = p.y / (w * aspect);
+    // Counted from the centre, so a density driven by sound zooms instead of sliding.
+    vec2 c = (p - centre) / w;
+    float col = floor(c.x);
+    float y = c.y / aspect;
     if (grid == 2) y += .5 * mod(col, 2.);
     // Evaluated along the column, so neighbouring cells stretch and squeeze.
-    if (effect == 0) y += amount * (aspect > 1. ? 1.2 : 3.) * fieldAt(vec2((col + .5) * w, p.y * .6), centre);
+    if (effect == 0) y += amount * (aspect > 1. ? 1.2 : 3.) * fieldAt(vec2(centre.x + (col + .5) * w, p.y * .6), centre);
     cell = vec2(col, floor(y));
-    l = vec2(fract(p.x / w), fract(y)) - .5;
-    mid2 = vec2((col + .5) * w, (cell.y + .5) * w * aspect);
+    l = vec2(fract(c.x), fract(y)) - .5;
+    mid2 = centre + vec2(col + .5, (cell.y + .5) * aspect) * w;
   }
 
   float f = mix(1., fieldAt(mid2, centre), amount);
@@ -174,7 +176,22 @@ const PICKS = {
 
 const levels = new Float32Array(128)
 const rawLevels = new Float32Array(128)
-const LISTEN_MAX = 400
+
+// Bands in hertz. `quietest` is the smallest peak treated as sound: high bands carry less energy.
+const SOURCES = {
+  bass: { label: 'Basses', band: [30, 300], quietest: 0.12, color: '#ffd3cd' },
+  mid: { label: 'Médiums', band: [300, 3000], quietest: 0.08, color: '#9d96ff' },
+  treble: { label: 'Aigus', band: [3000, 12000], quietest: 0.04, color: '#7fe0e6' },
+  volume: { label: 'Volume', band: [30, 12000], quietest: 0.06 },
+  onset: { label: 'Attaques', band: [30, 12000], quietest: 0.015 },
+}
+const signals = { bass: 0, mid: 0, treble: 0, volume: 0, onset: 0 }
+const routes = { wave: { source: 'bass', force: 1 } }
+for (const key of Object.keys(RANGES)) routes[key] = { source: '', force: 0.5 }
+routes.grain = { source: 'treble', force: 0.4 }
+const routeBars = new Map()
+let reactivity = 0.5
+
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
 const buffer = document.createElement('canvas')
 const gl = buffer.getContext('webgl2', { preserveDrawingBuffer: true })
@@ -245,30 +262,71 @@ let mic = null
 let soundMix = 0
 let pending = 0
 
-// Low end of the spectrum, scaled to the loudest recent level so quiet rooms still react.
-function readLevel() {
-  mic.analyser.getByteFrequencyData(mic.bins)
-  const end = Math.ceil(LISTEN_MAX / (mic.context.sampleRate / mic.analyser.fftSize))
-  let sum = 0
-  for (let i = 1; i <= end; i++) sum += mic.bins[i]
-  const raw = sum / end / 255
-  mic.raw = raw
-  mic.floor += (raw - mic.floor) * (raw < mic.floor ? 0.1 : 0.002)
-  const above = Math.max(raw - mic.floor, 0)
-  mic.peak = Math.max(above, mic.peak * 0.998, 0.12)
-  return above / mic.peak
+function readSignals() {
+  const { analyser, bins, previous, context, trackers } = mic
+  const hertz = context.sampleRate / analyser.fftSize
+  previous.set(bins)
+  analyser.getByteFrequencyData(bins)
+  for (const [key, { band, quietest }] of Object.entries(SOURCES)) {
+    const from = Math.max(1, Math.round(band[0] / hertz))
+    const to = Math.round(band[1] / hertz)
+    let sum = 0
+    for (let i = from; i < to; i++) sum += key === 'onset' ? Math.max(bins[i] - previous[i], 0) : bins[i]
+    const raw = sum / (to - from) / 255
+    const tracker = trackers[key]
+    // The floor drops fast and climbs slowly, so steady room noise ends up ignored.
+    tracker.floor += (raw - tracker.floor) * (raw < tracker.floor ? 0.1 : 0.002)
+    const above = Math.max(raw - tracker.floor, 0)
+    // Scaled to the loudest recent level so a quiet room still reacts.
+    tracker.peak = Math.max(above, tracker.peak * 0.998, quietest)
+    tracker.raw = raw
+    tracker.target = above / tracker.peak
+  }
 }
 
 function listen(delta) {
   soundMix += ((mic ? 1 : 0) - soundMix) * Math.min(delta * 3, 1)
   if (!mic && soundMix < 0.01) soundMix = 0
-  const target = mic ? readLevel() : 0
+  if (mic) readSignals()
+  const attack = Math.min(1, 0.17 * 9 ** reactivity)
+  const release = 0.04 * 9 ** reactivity
+  const { source } = routes.wave
   // Fixed 60 Hz steps keep the travel speed identical on every display.
   for (pending += delta * 60; pending >= 1; pending--) {
+    for (const key of Object.keys(SOURCES)) {
+      const target = mic?.trackers[key].target ?? 0
+      signals[key] += (target - signals[key]) * (target > signals[key] ? attack : release)
+    }
     levels.copyWithin(1, 0, 127)
     rawLevels.copyWithin(1, 0, 127)
-    rawLevels[0] = mic?.raw ?? 0
-    levels[0] += (target - levels[0]) * (target > levels[0] ? 0.5 : 0.12)
+    levels[0] = source ? signals[source] : 0
+    rawLevels[0] = source && mic ? mic.trackers[source].raw : 0
+  }
+}
+
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value))
+const rangeOf = key => ({ density: [6, 60, 1], speed: [0, 3, 0.05] }[key] ?? [0, 1, 0.01])
+const push = ({ source, force }) => source ? force * signals[source] * soundMix : 0
+
+function modulated() {
+  const live = { ...state }
+  for (const key of Object.keys(RANGES)) {
+    const [min, max] = rangeOf(key)
+    live[key] = clamp(state[key] + push(routes[key]) * (max - min), min, max)
+  }
+  return live
+}
+
+const waveMix = () => routes.wave.source ? soundMix * routes.wave.force : 0
+
+function drawRoutes(live) {
+  for (const [key, bar] of routeBars) {
+    const [min, max] = key === 'wave' ? [0, 1] : rangeOf(key)
+    const base = key === 'wave' ? 0 : (state[key] - min) / (max - min)
+    const now = key === 'wave' ? clamp(push(routes.wave), 0, 1) : (live[key] - min) / (max - min)
+    bar.style.setProperty('--from', Math.min(base, now))
+    bar.style.setProperty('--size', Math.abs(now - base))
+    bar.style.setProperty('--base', base)
   }
 }
 
@@ -297,7 +355,8 @@ function drawSpectrum() {
     const from = Math.max(1, Math.floor(edge(i) / hertz))
     const to = Math.max(from + 1, Math.ceil(edge(i + 1) / hertz))
     const bar = Math.max(1, Math.max(...mic.bins.subarray(from, to)) / 255 * height)
-    context.fillStyle = edge(i) < LISTEN_MAX ? '#ffd3cd' : '#7d75e6'
+    const heard = [SOURCES.bass, SOURCES.mid, SOURCES.treble].find(({ band }) => edge(i) < band[1])
+    context.fillStyle = heard?.color ?? '#5650b8'
     context.fillRect(i * width / count, height - bar, width / count - 2, bar)
   }
 }
@@ -326,9 +385,11 @@ function drawTimeline() {
 function tick(now) {
   const delta = Math.min(now - last, 100) / 1000
   last = now
-  time += delta * state.speed
   listen(delta)
-  paint(stage, state, time, soundMix)
+  const live = modulated()
+  time += delta * live.speed
+  paint(stage, live, time, waveMix())
+  drawRoutes(live)
   if (mic) {
     drawSpectrum()
     drawTimeline()
@@ -342,7 +403,11 @@ function refresh() {
   if (playing && onScreen) {
     last = performance.now()
     frame = requestAnimationFrame(tick)
-  } else paint(stage, state, time, soundMix)
+  } else {
+    const live = modulated()
+    paint(stage, live, time, waveMix())
+    drawRoutes(live)
+  }
 }
 
 const micButton = document.querySelector('#mic')
@@ -367,7 +432,11 @@ async function startMic() {
     const analyser = new AnalyserNode(context, { fftSize: 2048, smoothingTimeConstant: 0.5 })
     context.createMediaStreamSource(stream).connect(analyser)
     await context.resume()
-    mic = { stream, context, analyser, bins: new Uint8Array(analyser.frequencyBinCount), floor: 0, peak: 0.12, raw: 0 }
+    const bins = new Uint8Array(analyser.frequencyBinCount)
+    const trackers = {}
+    for (const [key, { quietest }] of Object.entries(SOURCES)) trackers[key] = { floor: 0, peak: quietest, raw: 0, target: 0 }
+    mic = { stream, context, analyser, bins, previous: bins.slice(), trackers }
+    document.querySelector('#mapping').open = true
     meters.hidden = false
     stream.getAudioTracks()[0].addEventListener('ended', stopMic)
     micButton.textContent = 'Couper le micro'
@@ -398,10 +467,46 @@ function buildControls() {
   }
   for (const key of Object.keys(RANGES)) {
     const input = document.createElement('input')
-    const [min, max, step] = { density: [6, 60, 1], speed: [0, 3, 0.05] }[key] ?? [0, 1, 0.01]
+    const [min, max, step] = rangeOf(key)
     Object.assign(input, { type: 'range', min, max, step })
     document.querySelector('#ranges').append(field(key, input))
   }
+}
+
+function buildRoutes() {
+  const list = document.querySelector('#routes')
+  for (const [key, name] of Object.entries({ wave: 'Onde depuis le centre', ...RANGES })) {
+    const row = document.createElement('li')
+    const title = document.createElement('span')
+    const select = document.createElement('select')
+    const force = document.createElement('input')
+    const output = document.createElement('output')
+    const bar = document.createElement('div')
+    title.textContent = name
+    select.setAttribute('aria-label', `Signal qui pilote : ${name}`)
+    select.add(new Option('Aucun', ''))
+    for (const [source, { label }] of Object.entries(SOURCES)) select.add(new Option(label, source))
+    // The wave travels outwards from sound only, so it has no negative direction.
+    Object.assign(force, { type: 'range', min: key === 'wave' ? 0 : -1, max: 1, step: 0.05 })
+    force.setAttribute('aria-label', `Force sur : ${name}`)
+    bar.className = 'route-bar'
+    bar.setAttribute('aria-hidden', 'true')
+    const sync = () => {
+      const percent = Math.round(routes[key].force * 100)
+      force.disabled = !routes[key].source
+      output.textContent = routes[key].source ? `${percent > 0 ? '+' : ''}${percent} %` : ''
+      if (!playing) refresh()
+    }
+    select.value = routes[key].source
+    force.value = routes[key].force
+    select.addEventListener('input', () => { routes[key].source = select.value; sync() })
+    force.addEventListener('input', () => { routes[key].force = Number(force.value); sync() })
+    row.append(title, select, force, output, bar)
+    list.append(row)
+    routeBars.set(key, bar)
+    sync()
+  }
+  document.querySelector('#reactivity').addEventListener('input', ({ target }) => { reactivity = Number(target.value) })
 }
 
 const form = document.querySelector('#controls')
@@ -485,12 +590,14 @@ function buildStills() {
 function start() {
   setup()
   buildControls()
+  buildRoutes()
   buildPicks()
   buildStills()
   syncControls()
 
   form.addEventListener('submit', event => event.preventDefault())
   form.addEventListener('input', ({ target }) => {
+    if (!target.name) return
     state[target.name] = target.name === 'palette' ? target.value : Number(target.value)
     if (!playing) refresh()
   })

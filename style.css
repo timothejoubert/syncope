@@ -74,6 +74,20 @@ button:disabled { opacity: .5; cursor: default; }
 .matters canvas { aspect-ratio: 3 / 4; margin-bottom: .6rem; }
 .tiles { grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: 1rem; margin-block: .9rem 2.25rem; }
 .tiles canvas { aspect-ratio: 1; margin-bottom: .4rem; }
+summary { min-height: 2.75rem; padding-block: .6rem; font-weight: 600; cursor: pointer; }
+.mapping .field { max-width: 20rem; margin-block: 1.25rem; }
+.routes { display: grid; gap: 1.25rem 2.5rem; list-style: none; }
+.routes li { display: grid; grid-template-columns: 1fr 1fr 3.5rem; gap: .4rem .75rem; align-items: center; }
+.routes span, .route-bar { grid-column: 1 / -1; }
+.routes input { width: 100%; height: 2.75rem; margin: 0; accent-color: var(--on-deep); }
+.routes input:disabled { opacity: .35; }
+.routes output { text-align: right; font-variant-numeric: tabular-nums; }
+
+.route-bar { position: relative; height: .5rem; background: rgb(255 211 205 / .18); }
+.route-bar::before, .route-bar::after { content: ''; position: absolute; inset-block: 0; }
+.route-bar::before { left: calc(var(--from, 0) * 100%); width: calc(var(--size, 0) * 100%); background: #9d96ff; }
+.route-bar::after { left: calc(var(--base, 0) * (100% - 3px)); width: 3px; inset-block: -.2rem; background: var(--on-deep); }
+
 #bricks { margin-top: 2rem; }
 .picks button { width: 100%; padding-inline: .5rem; background: var(--deep); color: var(--on-deep); font-weight: 400; }
 .status:empty { display: none; }
@@ -85,6 +99,11 @@ button:disabled { opacity: .5; cursor: default; }
 .scale { display: flex; justify-content: space-between; gap: 1rem; max-width: none; }
 .key { white-space: nowrap; margin-left: .5rem; }
 .key::before { content: ''; display: inline-block; width: .8em; height: .8em; margin-right: .35em; background: #ffd3cd; }
+.key--mid::before { background: #9d96ff; }
+.key--treble::before { background: #7fe0e6; }
+/* Same log scale as the spectrum: 300 Hz and 3 kHz fall at 37 % and 73 %. */
+.scale--bands { display: grid; grid-template-columns: 36.7fr 36.7fr 26.6fr; gap: 0; }
+.scale--bands .key { margin: 0; }
 .key--raw::before { height: .25em; vertical-align: .25em; background: #9d96ff; }
 
 @media (width >= 48rem) {
@@ -94,5 +113,6 @@ button:disabled { opacity: .5; cursor: default; }
   .ref--wide img { aspect-ratio: 16 / 9; }
   .rules, .meters { grid-template-columns: 1fr 1fr; }
   .matters, .tiles { grid-template-columns: repeat(5, 1fr); }
+  .routes { grid-template-columns: 1fr 1fr; }
   .picks { grid-template-columns: repeat(7, 1fr); }
 }

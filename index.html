@@ -31,18 +31,26 @@
     <p id="mic-status" class="status" role="status"></p>
     <div id="meters" class="meters" hidden>
       <figure>
-        <figcaption>Ce que capte le micro, du grave à l'aigu. <span class="key key--sent">Écouté (sous 400 Hz)</span> <span class="key key--raw">Ignoré</span></figcaption>
+        <figcaption>Ce que capte le micro</figcaption>
         <canvas id="spectrum" aria-hidden="true"></canvas>
-        <p class="scale"><span>30 Hz</span><span>16 kHz</span></p>
+        <p class="scale scale--bands"><span class="key">Basses</span><span class="key key--mid">Médiums</span><span class="key key--treble">Aigus</span></p>
       </figure>
       <figure>
-        <figcaption>Ce que reçoit le visuel. <span class="key key--sent">Envoyé au visuel</span> <span class="key key--raw">Capté, brut</span></figcaption>
+        <figcaption>Ce que reçoit l'onde. <span class="key">Envoyé au visuel</span> <span class="key key--raw">Capté, brut</span></figcaption>
         <canvas id="timeline" aria-hidden="true"></canvas>
         <p class="scale"><span>Maintenant (centre de l'image)</span><span>Il y a 2 s (vers les bords)</span></p>
       </figure>
     </div>
     <div class="fields" id="selects"></div>
     <div class="fields" id="ranges"></div>
+    <details id="mapping" class="mapping">
+      <summary>Relier le son au visuel</summary>
+      <p>Chaque réglage peut suivre un signal. Une force positive l'augmente avec le son, une force négative le diminue. Le trait marque la valeur du curseur, la barre ce que le son y change.</p>
+      <label class="field">Réactivité, de douce à nerveuse
+        <input type="range" id="reactivity" min="0" max="1" step="0.05" value="0.5">
+      </label>
+      <ul id="routes" class="routes"></ul>
+    </details>
   </form>
 </section>
 
@@ -131,7 +139,7 @@
         <li>Le bord reste net, la matière vit à l'intérieur.</li>
         <li>Deux ou trois couleurs, plus le fond.</li>
         <li>Un bouton Hasard, et des verrous pour garder ce qui plaît.</li>
-        <li>Le son agit sur le champ, pas sur la forme : il part du centre et se propage.</li>
+        <li>Par défaut, les basses créent une onde qui part du centre. Le reste se relie à la main.</li>
       </ul>
     </div>
   </div>
