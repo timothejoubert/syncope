@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Générateur de motifs</title>
+<meta name="description" content="Références, partis pris et essais de matière d'un outil qui génère des visuels à partir de formes simples.">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,400..800&family=Instrument+Sans:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="intro">
+  <h1>Générateur de motifs</h1>
+  <p>Un outil pour produire vite des visuels très différents : une forme simple, répétée, déformée par une règle invisible, dans une matière qui n'est jamais plate.</p>
+</header>
+
+<main>
+<section class="study" aria-labelledby="study-title">
+  <h2 id="study-title" class="sr-only">Essai interactif</h2>
+  <canvas id="stage" class="stage" role="img" aria-label="Motif génératif, piloté par les réglages qui suivent"></canvas>
+  <form id="controls" class="controls">
+    <div class="actions">
+      <button type="button" id="random">Hasard</button>
+      <button type="button" id="undo" disabled>Précédent</button>
+      <button type="button" id="play">Figer</button>
+    </div>
+    <div class="fields" id="selects"></div>
+    <div class="fields" id="ranges"></div>
+  </form>
+</section>
+
+<section class="band" aria-labelledby="refs-title">
+  <h2 id="refs-title">Les références</h2>
+  <ul class="refs">
+    <li class="ref">
+      <img src="img/mv.jpg" width="574" height="800" alt="">
+      <h3><a href="https://www.typographicposters.com/tout-va-bien/5c9b8cebfc2cde0e103bf6e3">Festival MV #5</a></h3>
+      <p class="credit">Atelier Tout va bien, 2018</p>
+      <p>Un seul triangle effilé, des colonnes régulières, des ondes qui règlent sa longueur. Deux couleurs suffisent.</p>
+    </li>
+    <li class="ref">
+      <img src="img/gregoire.jpg" width="640" height="640" alt="">
+      <h3><a href="https://www.instagram.com/p/DakdFxTDOY4/">Dégradés répétés et grain</a></h3>
+      <p class="credit">Yannick Gregoire, 2026, d'après le travail de @jerbosmans pour Zapier</p>
+      <p>Le bord de chaque colonne reste net, l'intérieur se dissout en poussière. C'est la matière visée.</p>
+    </li>
+    <li class="ref">
+      <img src="img/dither.jpg" width="640" height="640" loading="lazy" alt="">
+      <h3><a href="https://www.instagram.com/p/COV_46OlnsT/">Dithering for days</a></h3>
+      <p class="credit">Yannick Gregoire, 2021</p>
+      <p>Une masse floue rendue en points noirs et blancs sur une grille fixe. Le dégradé devient lui-même un motif géométrique.</p>
+    </li>
+    <li class="ref">
+      <img src="img/cache2.jpg" width="640" height="544" loading="lazy" alt="">
+      <h3><a href="https://www.instagram.com/p/CYBphZdsjYf/">Lignes aux potentiomètres</a></h3>
+      <p class="credit">@cacheflowe, 2021, relayé par Generative Hut</p>
+      <p>De la trame droite au labyrinthe puis aux pointillés, en tournant des boutons : la marge de manœuvre recherchée.</p>
+    </li>
+    <li class="ref">
+      <img src="img/meridian.jpg" width="700" height="694" loading="lazy" alt="">
+      <h3><a href="https://vetroeditions.com/">Meridian</a></h3>
+      <p class="credit">Matt DesLauriers, Vetro Editions</p>
+      <p>Des strates entières construites avec de petits tirets. La densité fait l'image.</p>
+    </li>
+    <li class="ref">
+      <img src="img/gachadoat.jpg" width="690" height="690" loading="lazy" alt="">
+      <h3><a href="https://www.instagram.com/vetroeditions/">Carnet au trait</a></h3>
+      <p class="credit">Julien Gachadoat, Vetro Editions</p>
+      <p>Un cercle, des lignes parallèles, puis des ruptures. Une forme très simple peut contenir beaucoup d'accidents.</p>
+    </li>
+    <li class="ref ref--wide">
+      <img src="img/bruit3.jpg" width="1000" height="552" loading="lazy" alt="">
+      <h3>Bruit</h3>
+      <p class="credit">Timothé Joubert, 2017</p>
+      <p>Bandes étirées, bleu et rose saturés. Le goût du parasite était déjà là.</p>
+    </li>
+    <li class="ref ref--wide">
+      <img src="img/bruit2.jpg" width="1000" height="562" loading="lazy" alt="">
+      <h3>Bruit</h3>
+      <p class="credit">Timothé Joubert, 2017</p>
+      <p>Rouge sur rouge : un grain dense fait exister les formes presque sans contraste.</p>
+    </li>
+  </ul>
+</section>
+
+<section class="band band--ink" aria-labelledby="rules-title">
+  <h2 id="rules-title">Les partis pris</h2>
+  <div class="rules">
+    <div>
+      <h3>Demandé</h3>
+      <ul>
+        <li>Des formes géométriques simples qui créent des motifs intéressants.</li>
+        <li>Pas de rendu rigide : jamais d'aplat nu.</li>
+        <li>Du grain, des dégradés, du bruit parasite, à tester et à itérer.</li>
+        <li>Des visuels produits rapidement, avec une vraie diversité.</li>
+        <li>Une interface graphique pour régler les paramètres.</li>
+        <li>Plus tard, une transformation par le son du micro.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Proposé, à valider</h3>
+      <ul>
+        <li>Une seule forme par image, répétée.</li>
+        <li>Une règle invisible, le champ, qui déforme la répétition.</li>
+        <li>Le bord reste net, la matière vit à l'intérieur.</li>
+        <li>Deux ou trois couleurs, plus le fond.</li>
+        <li>Un bouton Hasard, et des verrous pour garder ce qui plaît.</li>
+        <li>Le son agit sur le champ, pas sur la forme.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="matter-title">
+  <h2 id="matter-title">La matière, sur une même composition</h2>
+  <ul class="matters" id="matters"></ul>
+</section>
+
+<section class="band" aria-labelledby="bricks-title">
+  <h2 id="bricks-title">Quatre briques à combiner</h2>
+  <p>Chaque ligne ne change qu'une brique. Avec ces options, l'essai compte déjà 300 combinaisons, avant les curseurs.</p>
+  <div id="bricks"></div>
+</section>
+
+<section class="band band--ink" aria-labelledby="next-title">
+  <h2 id="next-title">La suite</h2>
+  <div class="rules">
+    <div>
+      <h3>Étapes</h3>
+      <ol>
+        <li>Choisir la matière et vérifier que dix tirages au hasard donnent dix images vraiment différentes.</li>
+        <li>Construire l'outil : verrous, palettes, export PNG et vidéo.</li>
+        <li>Brancher le micro sur le champ.</li>
+      </ol>
+    </div>
+    <div>
+      <h3>À trancher</h3>
+      <ul>
+        <li>Grain, tramage, ou les deux au choix ?</li>
+        <li>Quel usage en premier : affiche, fond animé, projection ?</li>
+        <li>Faut-il un export SVG des formes seules, sans la matière ?</li>
+        <li>Une image importée peut-elle servir de champ ?</li>
+        <li>Quel nom pour le projet ?</li>
+      </ul>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="band">
+  <p>Document de travail privé. Les images de référence appartiennent à leurs auteurs : les retirer avant toute publication.</p>
+</footer>
+<script src="main.js"></script>
+</body>
+</html>
