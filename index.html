@@ -26,10 +26,18 @@
       <button type="button" id="random">Hasard</button>
       <button type="button" id="undo" disabled>Précédent</button>
       <button type="button" id="play">Figer</button>
+      <button type="button" id="mic">Écouter le micro</button>
     </div>
+    <p id="mic-status" class="status" role="status"></p>
     <div class="fields" id="selects"></div>
     <div class="fields" id="ranges"></div>
   </form>
+</section>
+
+<section class="band" aria-labelledby="picks-title">
+  <h2 id="picks-title">Les rendus retenus</h2>
+  <p>Choisis parmi les tirages au hasard. Un clic les recharge dans l'essai.</p>
+  <ul class="tiles picks" id="picks"></ul>
 </section>
 
 <section class="band" aria-labelledby="refs-title">
@@ -97,7 +105,10 @@
         <li>Du grain, des dégradés, du bruit parasite, à tester et à itérer.</li>
         <li>Des visuels produits rapidement, avec une vraie diversité.</li>
         <li>Une interface graphique pour régler les paramètres.</li>
-        <li>Plus tard, une transformation par le son du micro.</li>
+        <li>Une transformation par le son du micro.</li>
+        <li>Le tramage, matière préférée des premiers essais.</li>
+        <li>Des mouvements calmes ou hypnotiques, sans que tout le soit. La vitesse se règle.</li>
+        <li>Des parasites qui évoluent en continu, sans sauts.</li>
       </ul>
     </div>
     <div>
@@ -108,7 +119,7 @@
         <li>Le bord reste net, la matière vit à l'intérieur.</li>
         <li>Deux ou trois couleurs, plus le fond.</li>
         <li>Un bouton Hasard, et des verrous pour garder ce qui plaît.</li>
-        <li>Le son agit sur le champ, pas sur la forme.</li>
+        <li>Le son agit sur le champ, pas sur la forme : il part du centre et se propage.</li>
       </ul>
     </div>
   </div>
@@ -131,15 +142,14 @@
     <div>
       <h3>Étapes</h3>
       <ol>
-        <li>Choisir la matière et vérifier que dix tirages au hasard donnent dix images vraiment différentes.</li>
+        <li>Régler la réaction au son avec de la vraie musique.</li>
+        <li>Casser la régularité : contrastes de taille et zones de vide.</li>
         <li>Construire l'outil : verrous, palettes, export PNG et vidéo.</li>
-        <li>Brancher le micro sur le champ.</li>
       </ol>
     </div>
     <div>
       <h3>À trancher</h3>
       <ul>
-        <li>Grain, tramage, ou les deux au choix ?</li>
         <li>Quel usage en premier : affiche, fond animé, projection ?</li>
         <li>Faut-il un export SVG des formes seules, sans la matière ?</li>
         <li>Une image importée peut-elle servir de champ ?</li>

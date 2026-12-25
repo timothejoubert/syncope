@@ -75,6 +75,8 @@ button:disabled { opacity: .5; cursor: default; }
 .tiles { grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: 1rem; margin-block: .9rem 2.25rem; }
 .tiles canvas { aspect-ratio: 1; margin-bottom: .4rem; }
 #bricks { margin-top: 2rem; }
+.picks button { width: 100%; padding-inline: .5rem; background: var(--deep); color: var(--on-deep); font-weight: 400; }
+.status:empty { display: none; }
 
 @media (width >= 48rem) {
   .refs { grid-template-columns: repeat(6, 1fr); }
@@ -83,4 +85,5 @@ button:disabled { opacity: .5; cursor: default; }
   .ref--wide img { aspect-ratio: 16 / 9; }
   .rules { grid-template-columns: 1fr 1fr; }
   .matters, .tiles { grid-template-columns: repeat(5, 1fr); }
+  .picks { grid-template-columns: repeat(7, 1fr); }
 }

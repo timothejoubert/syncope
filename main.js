@@ -5,7 +5,7 @@ const OPTIONS = {
   effect: ['Décalage', 'Longueur', 'Épaisseur', 'Rotation', 'Disparition'],
 }
 const LABELS = { shape: 'Forme', grid: 'Trame', field: 'Champ', effect: 'Effet', palette: 'Palette' }
-const RANGES = { density: 'Densité', amount: 'Force du champ', gradient: 'Dégradé', grain: 'Grain', dither: 'Tramage', glitch: 'Parasites' }
+const RANGES = { density: 'Densité', amount: 'Force du champ', gradient: 'Dégradé', grain: 'Grain', dither: 'Tramage', glitch: 'Parasites', speed: 'Vitesse' }
 
 // Each palette: background, then the two colours the gradient travels through.
 const PALETTES = {
@@ -24,6 +24,7 @@ const FRAGMENT = `#version 300 es
 precision highp float;
 uniform vec2 res;
 uniform float px, time, seed, density, amount, gradient, grain, dither, glitch;
+uniform float sound, history[128];
 uniform int shape, grid, field, effect;
 uniform vec3 bg, mid, top;
 out vec4 color;
@@ -42,10 +43,24 @@ float noise(vec2 p) {
 float bayer2(vec2 a) { a = floor(a); return fract(a.x / 2. + a.y * a.y * .75); }
 float bayer8(vec2 a) { return bayer2(.25 * a) * .0625 + bayer2(.5 * a) * .25 + bayer2(a); }
 
-float fieldAt(vec2 p, vec2 centre) {
+// Sound level heard at this distance: older sound sits further from the centre.
+float echo(float dist) {
+  float at = clamp(dist * 110., 0., 126.);
+  int i = int(at);
+  return mix(history[i], history[i + 1], fract(at));
+}
+
+float restField(vec2 p, vec2 centre) {
   if (field == 0) return .5 + .5 * sin(p.x * 5.5 + seed + time * .5 + 1.4 * sin(p.y * 5. + seed * 2. - time * .3));
   if (field == 1) return smoothstep(.15, .85, noise(p * 3.2 + seed * 7. + time * .15));
   return .5 + .5 * cos(length(p - centre) * 13. - time * .8 + seed);
+}
+
+float fieldAt(vec2 p, vec2 centre) {
+  float f = restField(p, centre);
+  if (sound == 0.) return f;
+  float dist = field == 0 ? abs(p.x - centre.x + .06 * sin(p.y * 5. + seed)) : length(p - centre);
+  return mix(f, mix(f * .35, 1., echo(dist)), sound);
 }
 
 vec3 ramp(float t) {
@@ -61,9 +76,11 @@ void main() {
   vec2 p = at / size.y;
   vec2 centre = vec2(size.x / size.y, 1.) * .5;
 
+  // The slider widens the disturbed zones as well as the shift, so it builds up gradually.
   float row = floor(p.y * 110.);
-  float burst = smoothstep(.62, .8, noise(vec2(row * .13, seed + floor(time * 2.))));
-  p.x += glitch * burst * (hash(vec2(row, seed)) - .5) * .35;
+  float zone = noise(vec2(row * .07, seed + time * .25));
+  float burst = smoothstep(1. - glitch * .8, 1.3 - glitch * .8, zone);
+  p.x += burst * (noise(vec2(row * 7.3, seed + time * .4)) - .5) * (.1 + glitch * .4);
 
   float w = 1. / density;
   vec2 cell, l, mid2;
@@ -75,7 +92,7 @@ void main() {
     float ring = floor(r);
     float count = max(6., floor(6.2832 * (ring + .5) * aspect));
     float turn = atan(c.y, c.x) / 6.2832 + .5;
-    if (effect == 0) turn += amount * .4 * fieldAt(vec2(ring * w * 2., 0.), vec2(0.));
+    if (effect == 0) turn += amount * .4 * fieldAt(centre + vec2(ring * w * 2., 0.), centre);
     float a = fract(turn) * count;
     cell = vec2(floor(a), ring);
     l = vec2(fract(a), fract(r)) - .5;
@@ -124,7 +141,8 @@ void main() {
   float patchy = .35 + noise(p * 5. + seed);
   float g = clamp(t + dust * grain * .75 * patchy, 0., 1.);
   float edge = 1. / (w * size.y * px);
-  float mask = (1. - smoothstep(-edge, edge, d)) * visible;
+  // Fades outside the edge only: a centred fade draws a seam between touching cells.
+  float mask = (1. - smoothstep(0., 2. * edge, d)) * visible;
 
   vec3 flat3 = shape == 4 && mod(cell.x + cell.y, 2.) > .5 ? mid : top;
   vec3 ink = mix(flat3, ramp(g), gradient);
@@ -140,9 +158,21 @@ void main() {
 
 const BASE = {
   shape: 0, grid: 0, field: 0, effect: 0, palette: 'Bleu et rose', seed: 1.7,
-  density: 26, amount: 0.7, gradient: 0.85, grain: 0.55, dither: 0, glitch: 0,
+  density: 26, amount: 0.7, gradient: 0.85, grain: 0.55, dither: 0, glitch: 0, speed: 1,
 }
 
+// Renders picked by Timothé, read from screenshots: the seed was not visible, so framing differs.
+const PICKS = {
+  'Bandes tramées': { shape: 4, grid: 1, field: 1, effect: 0, density: 6, amount: 0.56, gradient: 0.85, grain: 0, dither: 0.47 },
+  'Calme psychédélique': { shape: 4, grid: 1, field: 1, effect: 1, palette: 'Noir et blanc', density: 22, amount: 0.78, gradient: 0.84, grain: 0.64 },
+  'Carrés tournants': { shape: 4, grid: 1, field: 0, effect: 3, density: 24, amount: 0.54, gradient: 0.6, grain: 0.62, dither: 1 },
+  'Spirale hypnotique': { shape: 3, grid: 3, field: 0, effect: 0, palette: 'Noir et blanc', density: 10, amount: 0.51, gradient: 0.59, grain: 0.97, dither: 0.26 },
+  'Gélules': { shape: 2, grid: 0, field: 0, effect: 2, palette: 'Papier', density: 41, amount: 0.51, gradient: 0.58, grain: 0.66 },
+  'Colonnes tramées': { shape: 1, grid: 2, field: 0, effect: 2, palette: 'Noir et blanc', density: 10, amount: 0.74, gradient: 0.64, grain: 0.5, dither: 1 },
+  'Onde sonore': { shape: 1, grid: 2, field: 2, effect: 4, density: 47, amount: 0.95, gradient: 0.59, grain: 0.64 },
+}
+
+const levels = new Float32Array(128)
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
 const buffer = document.createElement('canvas')
 const gl = buffer.getContext('webgl2', { preserveDrawingBuffer: true })
@@ -178,7 +208,7 @@ function setup() {
 const toRgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
 
 // Every canvas shares one WebGL context: browsers cap the number of live contexts.
-function paint(canvas, state, time = 0) {
+function paint(canvas, state, time = 0, sound = 0) {
   const ratio = Math.min(devicePixelRatio, 2)
   const width = Math.round(canvas.clientWidth * ratio)
   const height = Math.round(canvas.clientHeight * ratio)
@@ -189,6 +219,8 @@ function paint(canvas, state, time = 0) {
   gl.uniform2f(uniforms.res, width, height)
   gl.uniform1f(uniforms.px, ratio)
   gl.uniform1f(uniforms.time, time)
+  gl.uniform1f(uniforms.sound, sound)
+  gl.uniform1fv(uniforms['history[0]'], levels)
   for (const key of ['seed', ...Object.keys(RANGES)]) gl.uniform1f(uniforms[key], state[key])
   for (const key of Object.keys(OPTIONS)) gl.uniform1i(uniforms[key], state[key])
   PALETTES[state.palette].forEach((hex, i) => gl.uniform3f(uniforms[['bg', 'mid', 'top'][i]], ...toRgb(hex)))
@@ -207,11 +239,40 @@ let onScreen = true
 let time = 0
 let last = 0
 let frame = 0
+let mic = null
+let soundMix = 0
+let pending = 0
+
+// Low end of the spectrum, scaled to the loudest recent level so quiet rooms still react.
+function readLevel() {
+  mic.analyser.getByteFrequencyData(mic.bins)
+  const end = Math.ceil(400 / (mic.context.sampleRate / mic.analyser.fftSize))
+  let sum = 0
+  for (let i = 1; i <= end; i++) sum += mic.bins[i]
+  const raw = sum / end / 255
+  mic.floor += (raw - mic.floor) * (raw < mic.floor ? 0.1 : 0.002)
+  const above = Math.max(raw - mic.floor, 0)
+  mic.peak = Math.max(above, mic.peak * 0.998, 0.12)
+  return above / mic.peak
+}
+
+function listen(delta) {
+  soundMix += ((mic ? 1 : 0) - soundMix) * Math.min(delta * 3, 1)
+  if (!mic && soundMix < 0.01) soundMix = 0
+  const target = mic ? readLevel() : 0
+  // Fixed 60 Hz steps keep the travel speed identical on every display.
+  for (pending += delta * 60; pending >= 1; pending--) {
+    levels.copyWithin(1, 0, 127)
+    levels[0] += (target - levels[0]) * (target > levels[0] ? 0.5 : 0.12)
+  }
+}
 
 function tick(now) {
-  time += Math.min(now - last, 100) / 1000
+  const delta = Math.min(now - last, 100) / 1000
   last = now
-  paint(stage, state, time)
+  time += delta * state.speed
+  listen(delta)
+  paint(stage, state, time, soundMix)
   frame = requestAnimationFrame(tick)
 }
 
@@ -221,7 +282,42 @@ function refresh() {
   if (playing && onScreen) {
     last = performance.now()
     frame = requestAnimationFrame(tick)
-  } else paint(stage, state, time)
+  } else paint(stage, state, time, soundMix)
+}
+
+const micButton = document.querySelector('#mic')
+const micStatus = document.querySelector('#mic-status')
+
+function stopMic() {
+  mic?.stream.getTracks().forEach(track => track.stop())
+  mic?.context.close()
+  mic = null
+  micButton.textContent = 'Écouter le micro'
+  micStatus.textContent = ''
+}
+
+async function startMic() {
+  micButton.disabled = true
+  try {
+    // Voice processing would flatten music.
+    const audio = { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+    const stream = await navigator.mediaDevices.getUserMedia({ audio })
+    const context = new AudioContext()
+    const analyser = new AnalyserNode(context, { fftSize: 2048, smoothingTimeConstant: 0.5 })
+    context.createMediaStreamSource(stream).connect(analyser)
+    await context.resume()
+    mic = { stream, context, analyser, bins: new Uint8Array(analyser.frequencyBinCount), floor: 0, peak: 0.12 }
+    stream.getAudioTracks()[0].addEventListener('ended', stopMic)
+    micButton.textContent = 'Couper le micro'
+    micStatus.textContent = 'Micro actif. Le son reste dans cette page.'
+    playing = true
+    refresh()
+  } catch (error) {
+    micStatus.textContent = error.name === 'NotAllowedError'
+      ? 'Micro refusé : autorise-le dans le navigateur, puis réessaie.'
+      : 'Micro indisponible dans ce navigateur.'
+  }
+  micButton.disabled = false
 }
 
 function buildControls() {
@@ -240,7 +336,7 @@ function buildControls() {
   }
   for (const key of Object.keys(RANGES)) {
     const input = document.createElement('input')
-    const [min, max, step] = key === 'density' ? [6, 60, 1] : [0, 1, 0.01]
+    const [min, max, step] = { density: [6, 60, 1], speed: [0, 3, 0.05] }[key] ?? [0, 1, 0.01]
     Object.assign(input, { type: 'range', min, max, step })
     document.querySelector('#ranges').append(field(key, input))
   }
@@ -261,8 +357,31 @@ function randomState() {
     amount: 0.4 + Math.random() * 0.6,
     gradient: 0.5 + Math.random() * 0.5,
     grain: 0.2 + Math.random() * 0.8,
-    dither: Math.random() < 0.3 ? 1 : 0,
+    dither: pick([0, 0, 0.5, 1]),
     glitch: Math.random() < 0.3 ? Math.random() * 0.7 : 0,
+    speed: 0.3 + Math.random() * 1.2,
+  }
+}
+
+function load(next) {
+  history.push(state)
+  state = next
+  undo.disabled = false
+  syncControls()
+  refresh()
+}
+
+function buildPicks() {
+  for (const [name, pick] of Object.entries(PICKS)) {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.textContent = name
+    button.addEventListener('click', () => {
+      load({ ...BASE, ...pick })
+      stage.scrollIntoView({ block: 'start' })
+    })
+    // Half the density: the thumbnails are too small for the full pattern.
+    addStill(document.querySelector('#picks'), button, { ...pick, density: Math.max(pick.density / 2, 5) })
   }
 }
 
@@ -304,6 +423,7 @@ function buildStills() {
 function start() {
   setup()
   buildControls()
+  buildPicks()
   buildStills()
   syncControls()
 
@@ -312,13 +432,8 @@ function start() {
     state[target.name] = target.name === 'palette' ? target.value : Number(target.value)
     if (!playing) refresh()
   })
-  document.querySelector('#random').addEventListener('click', () => {
-    history.push(state)
-    state = randomState()
-    undo.disabled = false
-    syncControls()
-    refresh()
-  })
+  document.querySelector('#random').addEventListener('click', () => load(randomState()))
+  micButton.addEventListener('click', () => mic ? stopMic() : startMic())
   undo.addEventListener('click', () => {
     state = history.pop()
     undo.disabled = !history.length
