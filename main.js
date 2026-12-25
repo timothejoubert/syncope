@@ -173,6 +173,8 @@ const PICKS = {
 }
 
 const levels = new Float32Array(128)
+const rawLevels = new Float32Array(128)
+const LISTEN_MAX = 400
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
 const buffer = document.createElement('canvas')
 const gl = buffer.getContext('webgl2', { preserveDrawingBuffer: true })
@@ -246,10 +248,11 @@ let pending = 0
 // Low end of the spectrum, scaled to the loudest recent level so quiet rooms still react.
 function readLevel() {
   mic.analyser.getByteFrequencyData(mic.bins)
-  const end = Math.ceil(400 / (mic.context.sampleRate / mic.analyser.fftSize))
+  const end = Math.ceil(LISTEN_MAX / (mic.context.sampleRate / mic.analyser.fftSize))
   let sum = 0
   for (let i = 1; i <= end; i++) sum += mic.bins[i]
   const raw = sum / end / 255
+  mic.raw = raw
   mic.floor += (raw - mic.floor) * (raw < mic.floor ? 0.1 : 0.002)
   const above = Math.max(raw - mic.floor, 0)
   mic.peak = Math.max(above, mic.peak * 0.998, 0.12)
@@ -263,8 +266,61 @@ function listen(delta) {
   // Fixed 60 Hz steps keep the travel speed identical on every display.
   for (pending += delta * 60; pending >= 1; pending--) {
     levels.copyWithin(1, 0, 127)
+    rawLevels.copyWithin(1, 0, 127)
+    rawLevels[0] = mic?.raw ?? 0
     levels[0] += (target - levels[0]) * (target > levels[0] ? 0.5 : 0.12)
   }
+}
+
+const meters = document.querySelector('#meters')
+const spectrum = document.querySelector('#spectrum')
+const timeline = document.querySelector('#timeline')
+
+function clearMeter(canvas) {
+  const ratio = Math.min(devicePixelRatio, 2)
+  const width = canvas.clientWidth
+  const height = canvas.clientHeight
+  // Setting the size also clears the canvas and resets its transform.
+  Object.assign(canvas, { width: Math.round(width * ratio), height: Math.round(height * ratio) })
+  const context = canvas.getContext('2d')
+  context.scale(ratio, ratio)
+  return { context, width, height }
+}
+
+function drawSpectrum() {
+  const { context, width, height } = clearMeter(spectrum)
+  const hertz = mic.context.sampleRate / mic.analyser.fftSize
+  const count = 48
+  // Log scale from 30 Hz to 16 kHz, closer to how pitch is heard.
+  const edge = i => 30 * (16000 / 30) ** (i / count)
+  for (let i = 0; i < count; i++) {
+    const from = Math.max(1, Math.floor(edge(i) / hertz))
+    const to = Math.max(from + 1, Math.ceil(edge(i + 1) / hertz))
+    const bar = Math.max(1, Math.max(...mic.bins.subarray(from, to)) / 255 * height)
+    context.fillStyle = edge(i) < LISTEN_MAX ? '#ffd3cd' : '#7d75e6'
+    context.fillRect(i * width / count, height - bar, width / count - 2, bar)
+  }
+}
+
+function drawTimeline() {
+  const { context, width, height } = clearMeter(timeline)
+  const trace = values => {
+    context.beginPath()
+    values.forEach((value, i) => context.lineTo(i / 127 * width, height - 1 - value * (height - 2)))
+  }
+  trace(levels)
+  context.lineTo(width, height)
+  context.lineTo(0, height)
+  context.fillStyle = '#ffd3cd'
+  context.fill()
+  trace(rawLevels)
+  // Dark casing keeps the line readable over the filled curve.
+  context.strokeStyle = '#08087a'
+  context.lineWidth = 5
+  context.stroke()
+  context.strokeStyle = '#9d96ff'
+  context.lineWidth = 2
+  context.stroke()
 }
 
 function tick(now) {
@@ -273,6 +329,10 @@ function tick(now) {
   time += delta * state.speed
   listen(delta)
   paint(stage, state, time, soundMix)
+  if (mic) {
+    drawSpectrum()
+    drawTimeline()
+  }
   frame = requestAnimationFrame(tick)
 }
 
@@ -292,6 +352,7 @@ function stopMic() {
   mic?.stream.getTracks().forEach(track => track.stop())
   mic?.context.close()
   mic = null
+  meters.hidden = true
   micButton.textContent = 'Écouter le micro'
   micStatus.textContent = ''
 }
@@ -306,7 +367,8 @@ async function startMic() {
     const analyser = new AnalyserNode(context, { fftSize: 2048, smoothingTimeConstant: 0.5 })
     context.createMediaStreamSource(stream).connect(analyser)
     await context.resume()
-    mic = { stream, context, analyser, bins: new Uint8Array(analyser.frequencyBinCount), floor: 0, peak: 0.12 }
+    mic = { stream, context, analyser, bins: new Uint8Array(analyser.frequencyBinCount), floor: 0, peak: 0.12, raw: 0 }
+    meters.hidden = false
     stream.getAudioTracks()[0].addEventListener('ended', stopMic)
     micButton.textContent = 'Couper le micro'
     micStatus.textContent = 'Micro actif. Le son reste dans cette page.'

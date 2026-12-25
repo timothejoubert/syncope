@@ -29,6 +29,18 @@
       <button type="button" id="mic">Écouter le micro</button>
     </div>
     <p id="mic-status" class="status" role="status"></p>
+    <div id="meters" class="meters" hidden>
+      <figure>
+        <figcaption>Ce que capte le micro, du grave à l'aigu. <span class="key key--sent">Écouté (sous 400 Hz)</span> <span class="key key--raw">Ignoré</span></figcaption>
+        <canvas id="spectrum" aria-hidden="true"></canvas>
+        <p class="scale"><span>30 Hz</span><span>16 kHz</span></p>
+      </figure>
+      <figure>
+        <figcaption>Ce que reçoit le visuel. <span class="key key--sent">Envoyé au visuel</span> <span class="key key--raw">Capté, brut</span></figcaption>
+        <canvas id="timeline" aria-hidden="true"></canvas>
+        <p class="scale"><span>Maintenant (centre de l'image)</span><span>Il y a 2 s (vers les bords)</span></p>
+      </figure>
+    </div>
     <div class="fields" id="selects"></div>
     <div class="fields" id="ranges"></div>
   </form>

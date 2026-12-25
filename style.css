@@ -78,12 +78,21 @@ button:disabled { opacity: .5; cursor: default; }
 .picks button { width: 100%; padding-inline: .5rem; background: var(--deep); color: var(--on-deep); font-weight: 400; }
 .status:empty { display: none; }
 
+.meters { display: grid; gap: 1.25rem; font-size: .875rem; }
+.meters[hidden] { display: none; }
+.meters figure { margin: 0; }
+.meters canvas { height: 7rem; margin-block: .5rem .3rem; border-bottom: 1px solid; }
+.scale { display: flex; justify-content: space-between; gap: 1rem; max-width: none; }
+.key { white-space: nowrap; margin-left: .5rem; }
+.key::before { content: ''; display: inline-block; width: .8em; height: .8em; margin-right: .35em; background: #ffd3cd; }
+.key--raw::before { height: .25em; vertical-align: .25em; background: #9d96ff; }
+
 @media (width >= 48rem) {
   .refs { grid-template-columns: repeat(6, 1fr); }
   .ref { grid-column: span 2; }
   .ref--wide { grid-column: span 3; }
   .ref--wide img { aspect-ratio: 16 / 9; }
-  .rules { grid-template-columns: 1fr 1fr; }
+  .rules, .meters { grid-template-columns: 1fr 1fr; }
   .matters, .tiles { grid-template-columns: repeat(5, 1fr); }
   .picks { grid-template-columns: repeat(7, 1fr); }
 }
