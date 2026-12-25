@@ -1,6 +1,5 @@
 import fragmentSource from '~/engine/pattern.frag?raw'
 import { optionIndex, shaderConstants } from '~/engine/shader-constants'
-import { PALETTES } from '~/constants/palettes'
 import { CHOICE_KEYS, CHOICES, RANGE_KEYS, type Settings } from '~/constants/settings'
 
 export const HISTORY_LENGTH = 128
@@ -81,7 +80,7 @@ export function createRenderer() {
             gl.uniform1fv(uniform('history[0]'), history)
             for (const key of RANGE_KEYS) gl.uniform1f(uniform(key), settings[key])
             for (const key of CHOICE_KEYS) gl.uniform1i(uniform(key), optionIndex(CHOICES[key].options, settings[key]))
-            const [background, middle, top] = PALETTES[settings.palette].colors
+            const [background, middle, top] = settings.palette
             gl.uniform3f(uniform('bg'), ...toRgb(background))
             gl.uniform3f(uniform('mid'), ...toRgb(middle))
             gl.uniform3f(uniform('top'), ...toRgb(top))

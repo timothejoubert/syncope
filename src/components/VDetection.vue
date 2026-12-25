@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useClipboard, useEventListener } from '@vueuse/core'
+import { useClipboard } from '@vueuse/core'
 import { useDetection } from '~/composables/use-detection'
 import type { SongSection } from '~/vendor/beatsense'
 
@@ -15,7 +15,7 @@ const SECTIONS: Record<SongSection, string> = {
     outro: 'Fin de morceau',
 }
 
-const { detection, log, score, error, changesImageOnDrop, mark } = useDetection()
+const { detection, log, score, error, mark } = useDetection()
 const { copy, copied } = useClipboard()
 
 const section = computed(() => {
@@ -28,17 +28,11 @@ const cycles = computed(() => [
 ])
 
 const report = () => log.value.map(({ at, type, detail }) => [at, type, detail].join('\t')).join('\n')
-
-useEventListener('keydown', ({ key, repeat, ctrlKey, metaKey, altKey, target }) => {
-    // A focused select uses letters to pick an option.
-    if (key.toLowerCase() !== 'd' || repeat || ctrlKey || metaKey || altKey || target instanceof HTMLSelectElement) return
-    mark()
-})
 </script>
 
 <template>
     <section :class="$style.root">
-        <h2 :class="$style.title">
+        <h2>
             Détection
         </h2>
         <p
@@ -71,13 +65,6 @@ useEventListener('keydown', ({ key, repeat, ctrlKey, metaKey, altKey, target }) 
                 <dt>Drops détectés</dt>
                 <dd>{{ score.found + score.extra }}</dd>
             </dl>
-            <label :class="$style.option">
-                <input
-                    v-model="changesImageOnDrop"
-                    type="checkbox"
-                >
-                Nouvelle image à chaque drop
-            </label>
             <div :class="$style.actions">
                 <button
                     type="button"
@@ -106,10 +93,6 @@ useEventListener('keydown', ({ key, repeat, ctrlKey, metaKey, altKey, target }) 
 .root {
     display: grid;
     gap: 0.9rem;
-}
-
-.title {
-    font-size: 1.15rem;
 }
 
 .readings {
@@ -150,19 +133,6 @@ useEventListener('keydown', ({ key, repeat, ctrlKey, metaKey, altKey, target }) 
 
 .pip--now {
     background: currentcolor;
-}
-
-.option {
-    display: flex;
-    min-height: $control-height;
-    align-items: center;
-    gap: 0.6rem;
-
-    input {
-        width: 1.25rem;
-        height: 1.25rem;
-        accent-color: $color-pink;
-    }
 }
 
 .actions {

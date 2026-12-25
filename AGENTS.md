@@ -15,7 +15,7 @@ Cible Baseline : *Widely available*, avec WebGL2.
 ## Organisation
 
 - `src/constants/settings.ts` : **description unique des réglages**. Les
-  contrôles, le hasard, le mappage, la session et les constantes du shader en
+  contrôles, le hasard, le mappage, les presets et les constantes du shader en
   découlent. Ajouter un curseur ou une option commence ici, puis dans
   `src/engine/pattern.frag`.
 - `src/engine/` : dessine des réglages dans un canvas, sans rien savoir de Vue.
@@ -26,12 +26,22 @@ Cible Baseline : *Widely available*, avec WebGL2.
   README). `realtime-bpm-analyzer` ne sert qu'à contrôler le tempo.
 - `src/composables/use-playback.ts` : l'horloge. Publie une `frame` que la
   scène, les graphiques et les jauges dessinent.
-- `src/utils/parse-session.ts` : relit une session enregistrée en gardant ce
-  qui est valide. Renommer une clé de réglage casse les rendus enregistrés :
+- `presets/*.json` : un preset par fichier : image, variations, palettes,
+  mappage, réactivité. En développement, « Enregistrer » y écrit
+  (`vite/presets.ts`) ; en production, la liste est en lecture seule. Supprimer
+  un preset = supprimer son fichier.
+- `src/utils/variations.ts` : ce que Hasard peut changer. `null` = fixe, sinon
+  des bornes ou une liste d'options, qui contiennent toujours la valeur en cours.
+- `src/utils/parse-session.ts` : relit un preset ou la session du navigateur en
+  gardant ce qui est valide. Renommer une clé casse les presets enregistrés :
   convertir l'ancienne ici.
+- `src/composables/use-shortcuts.ts` : raccourcis d'une lettre, déclarés dans
+  `src/app.vue`.
 
 Interface en français seulement, sans i18n : les textes sont dans les
 composants et les constantes.
+
+L'interface reste en gris neutres : la couleur appartient à l'image.
 
 ## Commandes
 

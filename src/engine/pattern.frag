@@ -1,7 +1,7 @@
 // The version line and the SHAPE_, GRID_, FIELD_ and EFFECT_ constants are added by create-renderer.ts.
 precision highp float;
 uniform vec2 res;
-uniform float px, time, seed, density, amount, gradient, grain, dither, glitch;
+uniform float px, time, seed, density, amount, gradient, grain, dither, glitch, flash;
 uniform float sound, history[128];
 uniform int shape, grid, field, effect;
 uniform vec3 bg, mid, top;
@@ -133,5 +133,6 @@ void main() {
     vec3 dots = cover > bayer8(dotCell) + .01 ? top : bg;
     vec3 result = mix(smoothInk, dots, dither);
     result += dust * grain * .16 * (1. - dither);
-    color = vec4(result, 1.);
+    // Floods with the ink, keeping a trace of the pattern.
+    color = vec4(mix(result, top, flash * .85), 1.);
 }

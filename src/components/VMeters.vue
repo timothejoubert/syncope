@@ -4,12 +4,13 @@ import { useCanvas } from '~/composables/use-canvas'
 import { usePlayback } from '~/composables/use-playback'
 import { SIGNALS } from '~/constants/signals'
 
-const PINK = '#ffd3cd'
-const VIOLET = '#9d96ff'
+const LIGHT = '#f2f2f2'
+const MIDDLE = '#a8a8a8'
+const DARK = '#6e6e6e'
 const BANDS = [
-    { band: SIGNALS.bass.band, color: PINK },
-    { band: SIGNALS.mid.band, color: VIOLET },
-    { band: SIGNALS.treble.band, color: '#7fe0e6' },
+    { band: SIGNALS.bass.band, color: LIGHT },
+    { band: SIGNALS.mid.band, color: MIDDLE },
+    { band: SIGNALS.treble.band, color: DARK },
 ]
 const BARS = 48
 
@@ -35,7 +36,7 @@ const spectrumMeter = useCanvas(useTemplateRef('spectrum'), (canvas, pixelRatio)
         const from = Math.max(1, Math.floor(hertzAt(i) / hertzPerBin))
         const to = Math.max(from + 1, Math.ceil(hertzAt(i + 1) / hertzPerBin))
         const bar = Math.max(1, Math.max(...bins.subarray(from, to)) / 255 * height)
-        context.fillStyle = BANDS.find(({ band }) => hertzAt(i) < band[1])?.color ?? '#5650b8'
+        context.fillStyle = BANDS.find(({ band }) => hertzAt(i) < band[1])?.color ?? '#444'
         context.fillRect(i * width / BARS, height - bar, width / BARS - 2, bar)
     }
 })
@@ -50,14 +51,14 @@ const timelineMeter = useCanvas(useTemplateRef('timeline'), (canvas, pixelRatio)
     trace(frame.value.history)
     context.lineTo(width, height)
     context.lineTo(0, height)
-    context.fillStyle = PINK
+    context.fillStyle = DARK
     context.fill()
     trace(frame.value.rawHistory)
     // Dark casing keeps the line readable over the filled curve.
-    context.strokeStyle = '#08087a'
+    context.strokeStyle = '#111'
     context.lineWidth = 5
     context.stroke()
-    context.strokeStyle = VIOLET
+    context.strokeStyle = LIGHT
     context.lineWidth = 2
     context.stroke()
 })
@@ -86,8 +87,8 @@ watch(frame, () => {
         <figure>
             <figcaption :class="$style.legend">
                 Ce que reçoit l'onde
-                <span :class="$style.key">Envoyé</span>
-                <span :class="[$style.key, $style['key--mid']]">Capté, brut</span>
+                <span :class="[$style.key, $style['key--treble']]">Envoyé</span>
+                <span :class="$style.key">Capté, brut</span>
             </figcaption>
             <canvas
                 ref="timeline"
@@ -141,16 +142,16 @@ watch(frame, () => {
         width: 0.8em;
         height: 0.8em;
         margin-right: 0.35em;
-        background: $color-pink;
+        background: #f2f2f2;
         content: '';
     }
 }
 
 .key--mid::before {
-    background: $color-violet;
+    background: #a8a8a8;
 }
 
 .key--treble::before {
-    background: $color-cyan;
+    background: #6e6e6e;
 }
 </style>

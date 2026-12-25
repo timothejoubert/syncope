@@ -1,0 +1,79 @@
+{
+    "version": 2,
+    "label": "Gélules",
+    "settings": {
+        "shape": "circle",
+        "grid": "columns",
+        "field": "waves",
+        "effect": "thickness",
+        "density": 41,
+        "amount": 0.51,
+        "gradient": 0.58,
+        "grain": 0.66,
+        "dither": 0,
+        "glitch": 0,
+        "flash": 0,
+        "speed": 1,
+        "palette": [
+            "#f1ece2",
+            "#e8b52c",
+            "#12262f"
+        ],
+        "seed": 1.7
+    },
+    "variations": {
+        "shape": null,
+        "grid": null,
+        "field": null,
+        "effect": null,
+        "density": null,
+        "amount": null,
+        "gradient": null,
+        "grain": null,
+        "dither": null,
+        "glitch": null,
+        "flash": null,
+        "speed": null,
+        "palette": null
+    },
+    "palettes": [],
+    "routes": {
+        "density": {
+            "signal": null,
+            "strength": 0.5
+        },
+        "amount": {
+            "signal": null,
+            "strength": 0.5
+        },
+        "gradient": {
+            "signal": null,
+            "strength": 0.5
+        },
+        "grain": {
+            "signal": "treble",
+            "strength": 0.4
+        },
+        "dither": {
+            "signal": null,
+            "strength": 0.5
+        },
+        "glitch": {
+            "signal": null,
+            "strength": 0.5
+        },
+        "flash": {
+            "signal": null,
+            "strength": 0.5
+        },
+        "speed": {
+            "signal": null,
+            "strength": 0.5
+        },
+        "wave": {
+            "signal": "bass",
+            "strength": 1
+        }
+    },
+    "reactivity": 0.5
+}

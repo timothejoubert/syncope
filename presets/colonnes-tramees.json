@@ -1,0 +1,79 @@
+{
+    "version": 2,
+    "label": "Colonnes tramées",
+    "settings": {
+        "shape": "line",
+        "grid": "staggered",
+        "field": "waves",
+        "effect": "thickness",
+        "density": 10,
+        "amount": 0.74,
+        "gradient": 0.64,
+        "grain": 0.5,
+        "dither": 1,
+        "glitch": 0,
+        "flash": 0,
+        "speed": 1,
+        "palette": [
+            "#050505",
+            "#6b6b6b",
+            "#ffffff"
+        ],
+        "seed": 1.7
+    },
+    "variations": {
+        "shape": null,
+        "grid": null,
+        "field": null,
+        "effect": null,
+        "density": null,
+        "amount": null,
+        "gradient": null,
+        "grain": null,
+        "dither": null,
+        "glitch": null,
+        "flash": null,
+        "speed": null,
+        "palette": null
+    },
+    "palettes": [],
+    "routes": {
+        "density": {
+            "signal": null,
+            "strength": 0.5
+        },
+        "amount": {
+            "signal": null,
+            "strength": 0.5
+        },
+        "gradient": {
+            "signal": null,
+            "strength": 0.5
+        },
+        "grain": {
+            "signal": "treble",
+            "strength": 0.4
+        },
+        "dither": {
+            "signal": null,
+            "strength": 0.5
+        },
+        "glitch": {
+            "signal": null,
+            "strength": 0.5
+        },
+        "flash": {
+            "signal": null,
+            "strength": 0.5
+        },
+        "speed": {
+            "signal": null,
+            "strength": 0.5
+        },
+        "wave": {
+            "signal": "bass",
+            "strength": 1
+        }
+    },
+    "reactivity": 0.5
+}

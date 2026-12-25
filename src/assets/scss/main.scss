@@ -16,9 +16,9 @@
 
 body {
     margin: 0;
-    background: $color-deep;
-    color: $color-pink;
-    font: 1rem/1.5 'Instrument Sans Variable', system-ui, sans-serif;
+    background: $color-ground;
+    color: $color-text;
+    font: 0.9375rem/1.4 'Instrument Sans Variable', system-ui, sans-serif;
 }
 
 h1,
@@ -30,12 +30,9 @@ figure {
     margin: 0;
 }
 
-h1,
 h2 {
-    font-family: 'Anybody Variable', 'Arial Black', sans-serif;
-    font-stretch: 130%;
-    font-weight: 700;
-    line-height: 1.1;
+    font-size: 1rem;
+    font-weight: 600;
 }
 
 ul {
@@ -48,12 +45,13 @@ canvas {
 }
 
 button,
-select {
+select,
+input[type='text'] {
     min-height: $control-height;
-    padding: 0 0.9rem;
-    border: 1px solid $color-pink;
+    padding: 0 0.75rem;
+    border: 1px solid $color-line;
     border-radius: 0;
-    background: $color-deep;
+    background: $color-ground;
     color: inherit;
     font: inherit;
 }
@@ -67,15 +65,24 @@ button {
     }
 }
 
-select {
+select,
+input[type='text'] {
     width: 100%;
+}
+
+input[type='checkbox'] {
+    width: 1.25rem;
+    height: 1.25rem;
+    flex: none;
+    margin: 0;
+    accent-color: $color-text;
 }
 
 input[type='range'] {
     width: 100%;
     height: $control-height;
     margin: 0;
-    accent-color: $color-pink;
+    accent-color: $color-text;
 
     &:disabled {
         opacity: 0.35;
@@ -83,6 +90,6 @@ input[type='range'] {
 }
 
 :focus-visible {
-    outline: 3px solid $color-pink;
+    outline: 3px solid $color-text;
     outline-offset: 3px;
 }

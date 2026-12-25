@@ -35,13 +35,23 @@ useCanvas(useTemplateRef('canvas'), (canvas, pixelRatio) => {
 .root {
     display: grid;
     align-content: start;
-    padding: 0 0 0.4rem;
-    font-size: 0.875rem;
-    gap: 0.4rem;
-    line-height: 1.25;
+    padding: 0;
+    border: 0;
+    font-size: 0.8125rem;
+    gap: 0.35rem;
+    grid-template-columns: minmax(0, 1fr);
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+    text-align: left;
+
+    &[aria-current] {
+        text-decoration: underline;
+        text-decoration-thickness: 2px;
+        text-underline-offset: 0.2em;
+    }
 }
 
 .canvas {
-    aspect-ratio: 1;
+    aspect-ratio: 4 / 3;
 }
 </style>

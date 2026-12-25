@@ -102,14 +102,14 @@ const gauges = computed(() => ROUTE_KEYS.map((key) => {
 .gauge {
     position: relative;
     height: 0.5rem;
-    background: rgb(255 211 205 / 18%);
+    background: $color-surface;
     grid-column: 1 / -1;
 
     &::before {
         position: absolute;
         left: calc(var(--from) * 100%);
         width: calc(var(--size) * 100%);
-        background: $color-violet;
+        background: $color-line;
         content: '';
         inset-block: 0;
     }
@@ -118,7 +118,7 @@ const gauges = computed(() => ROUTE_KEYS.map((key) => {
         position: absolute;
         left: calc(var(--base) * (100% - 3px));
         width: 3px;
-        background: $color-pink;
+        background: $color-text;
         content: '';
         inset-block: -0.2rem;
     }

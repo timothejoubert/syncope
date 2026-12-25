@@ -8,8 +8,9 @@ drop, au changement d'ambiance et au silence. Le plein écran montre l'image
 sans les réglages. À terme, la V1 sert de fond d'écran de soirée : on choisit
 un preset, et Syncope improvise dedans en écoutant la musique.
 
-Bilan de la session de questions du 2026-12-25. Rien de ce qui suit n'est
-encore construit, sauf mention contraire.
+Bilan de la session de questions du 2026-12-25. La première étape (atelier,
+presets, plages, palettes, flash, plein écran) est construite ; les réactions,
+les transitions et Simuler ne le sont pas encore.
 
 ## Termes
 

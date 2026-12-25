@@ -10,9 +10,15 @@ Cocher un point dans le commit qui le termine.
 
 ## Collection
 
-- [ ] Enregistrer un rendu complet, image et mappage
-- [ ] Verrouiller un réglage avant Hasard
+- [x] Enregistrer un rendu complet, image et mappage
+- [x] Verrouiller un réglage avant Hasard (réglage fixe, ou ouvert en plage)
 - [ ] Partager un rendu par lien
+
+## Réactions
+
+- [ ] Grille : ce qui change à la phrase, au drop, à l'ambiance et au silence
+- [ ] Transitions et boutons Simuler
+- [ ] Détecter l'ambiance
 
 ## Diversité
 
@@ -23,4 +29,4 @@ Cocher un point dans le commit qui le termine.
 
 - [ ] Export PNG haute définition
 - [ ] Export vidéo
-- [ ] Plein écran
+- [x] Plein écran

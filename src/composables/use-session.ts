@@ -1,8 +1,10 @@
 import { computed, ref } from 'vue'
 import { createGlobalState, useLocalStorage } from '@vueuse/core'
-import type { Settings } from '~/constants/settings'
+import { fixedVariations, VARIATION_KEYS } from '~/utils/variations'
 import { parseSession, type Session } from '~/utils/parse-session'
 import { randomSettings } from '~/utils/random-settings'
+
+const UNDO_LIMIT = 50
 
 function read(raw: string) {
     try {
@@ -13,21 +15,39 @@ function read(raw: string) {
     }
 }
 
-/** The render being edited, kept between visits: image settings, sound mapping and reactivity. */
+const copy = (session: Session) => read(JSON.stringify(session))
+
+/** The preset being edited, kept between visits. */
 export const useSession = createGlobalState(() => {
     const session = useLocalStorage<Session>('syncope:session', parseSession(null), {
         serializer: { read, write: JSON.stringify },
     })
-    const previous = ref<Settings[]>([])
+    const previous = ref<Session[]>([])
 
-    function load(settings: Settings) {
-        previous.value.push({ ...session.value.settings })
-        session.value.settings = { ...settings }
+    const remember = () => {
+        previous.value = [...previous.value, copy(session.value)].slice(-UNDO_LIMIT)
+    }
+
+    function load(preset: Session) {
+        remember()
+        session.value = copy(preset)
     }
 
     function undo() {
-        const settings = previous.value.pop()
-        if (settings) session.value.settings = settings
+        const last = previous.value.pop()
+        if (last) session.value = last
+    }
+
+    function shuffle() {
+        remember()
+        session.value.settings = randomSettings(session.value.settings, session.value.variations)
+    }
+
+    /** Opens every setting to random draws, or fixes them all. */
+    function varyAll(on: boolean) {
+        remember()
+        // Without variations, parsing fills in the default ones around the current values.
+        session.value = parseSession({ ...session.value, variations: on ? undefined : fixedVariations() })
     }
 
     return {
@@ -35,6 +55,8 @@ export const useSession = createGlobalState(() => {
         load,
         undo,
         canUndo: computed(() => previous.value.length > 0),
-        shuffle: () => load(randomSettings()),
+        shuffle,
+        varyAll,
+        varyingCount: computed(() => VARIATION_KEYS.filter(key => session.value.variations[key]).length),
     }
 })
