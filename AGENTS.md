@@ -8,6 +8,16 @@ Conventions : `~/Documents/websites/TIM/home/docs/front-conventions.md`, plus
 `nuxt-conventions.md` pour l'organisation, appliquée sans Nuxt.
 Règles des projets perso : `~/Documents/websites/TIM/home/docs/personal-projects.md`.
 
+## Branche `nodes`
+
+Essai d'une interface en nodes, dans un dossier à part (`git worktree`), à
+fusionner ou à jeter. `main` garde le panneau. Ici, les mouvements sont un
+graphe (session version 5, `src/constants/graph.ts`) : des sources envoient une
+valeur de 0 à 1 aux entrées des effets, et chaque entrée garde ses limites.
+`src/utils/parse-graph.ts` convertit les presets de `main` ; l'enregistrement,
+la détection et les réactions ne sont pas branchés. Vue Flow gère déplacement et
+câbles ; `src/composables/use-graph.ts` porte les changements du graphe.
+
 ## Stack
 
 Vue 3 + Vite + TypeScript, sans serveur. Même outillage que `fontimate`.
@@ -31,10 +41,9 @@ Cible Baseline : *Widely available*, avec WebGL2.
   hasard, palettes, mouvements, réactivité. En développement, « Enregistrer » y écrit
   (`vite/presets.ts`) ; en production, la liste est en lecture seule. Supprimer
   un preset = supprimer son fichier.
-- `src/constants/motions.ts` : comment un réglage bouge entre deux limites :
-  Son, Aléatoire ou Va-et-vient. `null` = fixe. Un réglage qui bouge ignore sa
-  propre valeur. `src/utils/modulate.ts` calcule la valeur affichée ; le tirage
-  dépend de la graine, donc un même preset redonne la même image.
+- `src/utils/modulate.ts` : calcule ce qu'envoie chaque source, puis la valeur
+  affichée. Un réglage relié ignore sa propre valeur ; le tirage dépend de la
+  graine, donc un même preset redonne la même image.
 - `src/utils/variations.ts` : les options que Hasard peut tirer pour les choix
   et la palette. `null` = fixe.
 - `src/utils/parse-session.ts` : relit un preset ou la session du navigateur en

@@ -39,10 +39,6 @@ export type Motions = Record<RangeKey, Motion | null> & { wave: SoundMotion | nu
 
 export const SECONDS = { min: 0.5, max: 60, step: 0.5, initial: 8 }
 
-/** Trips made so far by each timed motion. */
-export type Phases = Record<RangeKey, number>
-export const atRest = () => Object.fromEntries(RANGE_KEYS.map(key => [key, 0])) as Phases
-
 /** Reaches from `start` over a share of the whole range, downwards when negative. By default, half of it towards the roomier side. */
 export function reachFrom(key: MotionKey, start: number, share?: number): Pick<SoundMotion, 'limits' | 'isInverted'> {
     const { min, max, step } = MOTION_RANGES[key]
@@ -51,13 +47,6 @@ export function reachFrom(key: MotionKey, start: number, share?: number): Pick<S
     // Decimal steps leave noise such as 0.9500000000000001.
     const end = clamp(Number((steps * step).toFixed(2)), min, max)
     return { limits: end < start ? [end, start] : [start, end], isInverted: reach < 0 }
-}
-
-/** Starts from the value on screen, or keeps the limits of the previous motion. */
-export function createMotion(key: MotionKey, mode: Exclude<Mode, 'fixed'>, start: number, previous?: Motion | null): Motion {
-    const { limits, isInverted } = previous ? { limits: previous.limits, isInverted: false } : reachFrom(key, start)
-    if (mode === 'sound') return { mode, signal: 'bass', limits, isInverted }
-    return { mode, limits, seconds: previous && 'seconds' in previous ? previous.seconds : SECONDS.initial }
 }
 
 export const defaultMotions = (): Motions => ({

@@ -50,7 +50,7 @@ const mode = defineModel<T>({ required: true })
     display: grid;
     align-items: start;
     gap: 0.25rem 0.75rem;
-    grid-template-columns: 6.75rem 1fr 7.5rem;
+    grid-template-columns: var(--v-setting-columns, 6.75rem 1fr 7.5rem);
 }
 
 .name {
@@ -67,6 +67,6 @@ const mode = defineModel<T>({ required: true })
 
 .options {
     padding-bottom: 0.75rem;
-    grid-column: 2 / -1;
+    grid-column: var(--v-setting-options, 2 / -1);
 }
 </style>

@@ -2,15 +2,15 @@ import { ref, shallowRef, watch } from 'vue'
 import { createGlobalState, usePreferredReducedMotion, useRafFn } from '@vueuse/core'
 import { useMicrophone } from '~/composables/use-microphone'
 import { useSession } from '~/composables/use-session'
-import { atRest } from '~/constants/motions'
-import { RANGE_KEYS, type Settings } from '~/constants/settings'
+import type { Settings } from '~/constants/settings'
 import { SIGNAL_KEYS, silence } from '~/constants/signals'
 import { HISTORY_LENGTH, type Frame } from '~/engine/create-renderer'
-import { follow, modulate } from '~/utils/modulate'
+import { follow, modulate, readSources, type Outputs, type Phases } from '~/utils/modulate'
 import { follow as smooth } from '~/utils/track-signals'
 
 export interface LiveFrame extends Frame {
     settings: Settings
+    outputs: Outputs
     /** Level sent to the wave, from 0 to 1. */
     pulse: number
     /** Wave signal before treatment, newest first. */
@@ -28,19 +28,25 @@ export const usePlayback = createGlobalState(() => {
     const history = new Float32Array(HISTORY_LENGTH)
     const rawHistory = new Float32Array(HISTORY_LENGTH)
     const levels = silence()
-    const phases = atRest()
+    const phases: Phases = {}
     let time = 0
     let soundMix = 0
     let pendingSteps = 0
 
+    /** The wave fades out with the microphone, unless a timed source drives it. */
+    const presenceOf = (id: string) => sourceOf(id)?.type === 'sound' ? soundMix : 1
+    const sourceOf = (id?: string) => session.value.sources.find(source => source.id === id)
+
     function compose(sound?: ReturnType<typeof listen>): LiveFrame {
-        const { settings, motions } = session.value
-        const wave = motions.wave ? soundMix * motions.wave.limits[1] : 0
+        const { settings, sources, inputs } = session.value
+        const outputs = readSources(sources, levels, phases, settings.seed)
+        const { wave } = inputs
         return {
-            settings: modulate(settings, motions, levels, phases),
+            settings: modulate(session.value, outputs),
+            outputs,
             time,
-            wave,
-            pulse: motions.wave ? soundMix * follow(motions.wave, levels) : 0,
+            wave: wave ? presenceOf(wave.source) * wave.limits[1] : 0,
+            pulse: wave ? presenceOf(wave.source) * follow(wave, outputs) : 0,
             history,
             rawHistory,
             bins: sound?.bins,
@@ -55,12 +61,11 @@ export const usePlayback = createGlobalState(() => {
         soundMix += ((sound ? 1 : 0) - soundMix) * Math.min(seconds * 3, 1)
         if (!sound && soundMix < 0.01) soundMix = 0
 
-        const { motions, reactivity } = session.value
-        const { wave } = motions
-        for (const key of RANGE_KEYS) {
-            const motion = motions[key]
+        const { settings, sources, inputs: { wave }, reactivity } = session.value
+        const waveSource = sourceOf(wave?.source)
+        for (const source of sources) {
             // Counted in trips, so that changing the duration does not make the value jump.
-            if (motion && motion.mode !== 'sound') phases[key] += seconds / motion.seconds
+            if (source.type !== 'sound') phases[source.id] = (phases[source.id] ?? 0) + seconds / source.seconds
         }
         // Fixed 60 Hz steps keep the travel speed identical on every display.
         for (pendingSteps += seconds * 60; pendingSteps >= 1; pendingSteps--) {
@@ -68,8 +73,9 @@ export const usePlayback = createGlobalState(() => {
             history.copyWithin(1, 0, HISTORY_LENGTH - 1)
             rawHistory.copyWithin(1, 0, HISTORY_LENGTH - 1)
             // As a share of the high limit, which is how much the wave replaces the resting field.
-            history[0] = wave?.limits[1] ? follow(wave, levels) / wave.limits[1] : 0
-            rawHistory[0] = wave && sound ? sound.raw[wave.signal] : 0
+            const outputs = readSources(sources, levels, phases, settings.seed)
+            history[0] = wave?.limits[1] ? follow(wave, outputs) / wave.limits[1] : 0
+            rawHistory[0] = waveSource?.type === 'sound' && sound ? sound.raw[waveSource.signal] : 0
         }
 
         const next = compose(sound)

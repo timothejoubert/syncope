@@ -2,13 +2,13 @@ import { ref } from 'vue'
 import { createGlobalState } from '@vueuse/core'
 import stored from 'virtual:presets'
 import { useSession } from '~/composables/use-session'
-import { parseSession } from '~/utils/parse-session'
+import { parseGraph } from '~/utils/parse-graph'
 import { slugify } from '~/utils/slugify'
 
 /** Presets saved as files in `presets/`. Saving needs the development server. */
 export const usePresets = createGlobalState(() => {
     const { session } = useSession()
-    const presets = ref(stored.map(parseSession))
+    const presets = ref(stored.map(parseGraph))
     const status = ref('')
 
     const indexOf = (label: string) => presets.value.findIndex(preset => slugify(preset.label) === slugify(label))
@@ -27,7 +27,7 @@ export const usePresets = createGlobalState(() => {
             status.value = 'Preset non enregistré : le serveur de développement ne répond pas.'
             return false
         }
-        const preset = parseSession(JSON.parse(body))
+        const preset = parseGraph(JSON.parse(body))
         const index = indexOf(label)
         if (index >= 0) presets.value[index] = preset
         else presets.value.push(preset)

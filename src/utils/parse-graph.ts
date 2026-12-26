@@ -1,0 +1,80 @@
+import { EFFECT_KEYS, EFFECTS, type EffectKey, type Input, type Inputs, type Position, type Source } from '~/constants/graph'
+import { MOTION_KEYS, MOTION_RANGES, SECONDS, type Motions } from '~/constants/motions'
+import type { Settings } from '~/constants/settings'
+import { SIGNALS, type SignalKey } from '~/constants/signals'
+import { list, number, parseLimits, parseSession, record, type Session } from '~/utils/parse-session'
+
+/** A preset whose movements are a graph: sources linked to the inputs of effects. */
+export interface GraphSession extends Omit<Session, 'version' | 'motions'> {
+    version: 5
+    sources: Source[]
+    inputs: Inputs
+    /** Effects placed on the graph. */
+    effects: EffectKey[]
+    /** By node id. Empty until the graph is laid out. */
+    positions: Record<string, Position>
+}
+
+type Graph = Pick<GraphSession, 'sources' | 'inputs' | 'effects' | 'positions'>
+
+/** Effects the image needs, plus the ones that show or are linked. */
+function usedEffects(settings: Settings, inputs: Inputs) {
+    return EFFECT_KEYS.filter(key => EFFECTS[key].start === undefined
+        || EFFECTS[key].inputs.some(input => inputs[input] || (input !== 'wave' && settings[input] > 0)))
+}
+
+/** One source per signal and per duration, since those moved together. Random settings each keep their own path. */
+function fromMotions(settings: Settings, motions: Motions): Graph {
+    const sources = new Map<string, Source>()
+    const inputs = Object.fromEntries(MOTION_KEYS.map((key): [string, Input | null] => {
+        const motion = motions[key]
+        if (!motion) return [key, null]
+        let source: Source
+        if (motion.mode === 'sound') source = { id: motion.signal, type: 'sound', signal: motion.signal }
+        else if (motion.mode === 'alternate') source = { id: `alternate-${motion.seconds}`, type: 'alternate', seconds: motion.seconds }
+        else source = { id: `random-${key}`, type: 'random', seconds: motion.seconds, path: MOTION_KEYS.indexOf(key) }
+        sources.set(source.id, source)
+        return [key, { source: source.id, limits: motion.limits, isInverted: motion.mode === 'sound' && motion.isInverted }]
+    })) as Inputs
+    return { sources: [...sources.values()], inputs, effects: usedEffects(settings, inputs), positions: {} }
+}
+
+function parseSource(value: unknown): Source | null {
+    const { id, type, signal, seconds, path } = record(value)
+    if (typeof id !== 'string') return null
+    if (type === 'sound') return { id, type, signal: typeof signal === 'string' && Object.hasOwn(SIGNALS, signal) ? signal as SignalKey : 'bass' }
+    const duration = number(seconds, SECONDS.min, SECONDS.max, SECONDS.initial)
+    if (type === 'alternate') return { id, type, seconds: duration }
+    if (type === 'random') return { id, type, seconds: duration, path: number(path, 0, Number.MAX_SAFE_INTEGER, 0) }
+    return null
+}
+
+function parseStored(source: Record<string, unknown>, settings: Settings): Graph {
+    const sources = list(source.sources).map(parseSource).filter(entry => entry !== null)
+    const stored = record(source.inputs)
+    const inputs = Object.fromEntries(MOTION_KEYS.map((key) => {
+        const input = record(stored[key])
+        const limits = parseLimits(input.limits, MOTION_RANGES[key])
+        const isLinked = limits && sources.some(({ id }) => id === input.source)
+        return [key, isLinked ? { source: input.source, limits, isInverted: input.isInverted === true } : null]
+    })) as Inputs
+    const used = usedEffects(settings, inputs)
+    const positions = Object.entries(record(source.positions)).flatMap(([id, value]) => {
+        const { x, y } = record(value)
+        return Number.isFinite(x) && Number.isFinite(y) ? [[id, { x, y }]] : []
+    })
+    return {
+        sources,
+        inputs,
+        effects: EFFECT_KEYS.filter(key => used.includes(key) || list(source.effects).includes(key)),
+        positions: Object.fromEntries(positions),
+    }
+}
+
+/** Accepts anything, including presets saved before the graph. */
+export function parseGraph(value: unknown): GraphSession {
+    const { motions, ...session } = parseSession(value)
+    const source = record(value)
+    const graph = source.version === 5 ? parseStored(source, session.settings) : fromMotions(session.settings, motions)
+    return { ...session, ...graph, version: 5 }
+}

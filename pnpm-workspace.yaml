@@ -1,6 +1,8 @@
 allowBuilds:
   # Native watcher for the sass CLI only; Vite compiles Sass without it
   '@parcel/watcher': false
+  # Only switches its files for Vue 2; they ship ready for Vue 3
+  vue-demi: false
 
 overrides:
   # stylelint-config-idiomatic-order pins stylelint-order 6, whose autofix uses the

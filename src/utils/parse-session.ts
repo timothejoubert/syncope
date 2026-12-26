@@ -18,12 +18,12 @@ export interface Session {
     reactivity: number
 }
 
-const record = (value: unknown) => (typeof value === 'object' && value !== null ? value : {}) as Record<string, unknown>
-const list = (value: unknown): unknown[] => Array.isArray(value) ? value : []
-const number = (value: unknown, min: number, max: number, fallback: number) =>
+export const record = (value: unknown) => (typeof value === 'object' && value !== null ? value : {}) as Record<string, unknown>
+export const list = (value: unknown): unknown[] => Array.isArray(value) ? value : []
+export const number = (value: unknown, min: number, max: number, fallback: number) =>
     typeof value === 'number' && Number.isFinite(value) ? clamp(value, min, max) : fallback
 
-function parseLimits(value: unknown, { min, max }: { min: number, max: number }): Limits | undefined {
+export function parseLimits(value: unknown, { min, max }: { min: number, max: number }): Limits | undefined {
     const [low, high] = list(value)
     if (typeof low === 'number' && typeof high === 'number' && low <= high) return [clamp(low, min, max), clamp(high, min, max)]
 }

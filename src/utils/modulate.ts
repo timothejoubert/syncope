@@ -1,6 +1,12 @@
-import type { Motion, Motions, Phases } from '~/constants/motions'
+import type { Input, Source } from '~/constants/graph'
 import { RANGE_KEYS, type Settings } from '~/constants/settings'
-import type { SignalLevels } from '~/constants/signals'
+import { silence, type SignalLevels } from '~/constants/signals'
+import type { GraphSession } from '~/utils/parse-graph'
+
+/** Trips made so far by each timed source. */
+export type Phases = Record<string, number>
+/** What each source sends, from 0 to 1. */
+export type Outputs = Record<string, number>
 
 /** Same input, same draw: undoing or reopening a preset finds the same image. */
 function draw(seed: number, index: number) {
@@ -8,28 +14,34 @@ function draw(seed: number, index: number) {
     return value - Math.floor(value)
 }
 
-/** Where a motion stands between its limits, from 0 to 1. */
-function share(motion: Motion, levels: SignalLevels, phase: number, seed: number) {
-    if (motion.mode === 'sound') return motion.isInverted ? 1 - levels[motion.signal] : levels[motion.signal]
-    if (motion.mode === 'alternate') return (1 - Math.cos(phase * Math.PI)) / 2
+function outputOf(source: Source, levels: SignalLevels, phase: number, seed: number) {
+    if (source.type === 'sound') return levels[source.signal]
+    if (source.type === 'alternate') return (1 - Math.cos(phase * Math.PI)) / 2
+    const path = seed + source.path * 5.3
     const trip = Math.floor(phase)
     const progress = phase - trip
-    const from = draw(seed, trip)
-    return from + (draw(seed, trip + 1) - from) * progress * progress * (3 - 2 * progress)
+    const from = draw(path, trip)
+    return from + (draw(path, trip + 1) - from) * progress * progress * (3 - 2 * progress)
 }
 
-export function follow(motion: Motion, levels: SignalLevels, phase = 0, seed = 0) {
-    const [low, high] = motion.limits
-    return low + (high - low) * share(motion, levels, phase, seed)
+export const readSources = (sources: Source[], levels: SignalLevels, phases: Phases, seed: number): Outputs =>
+    Object.fromEntries(sources.map(source => [source.id, outputOf(source, levels, phases[source.id] ?? 0, seed)]))
+
+export function follow({ source, limits: [low, high], isInverted }: Input, outputs: Outputs) {
+    const output = outputs[source] ?? 0
+    return low + (high - low) * (isInverted ? 1 - output : output)
 }
 
-/** Settings as shown: a moving setting follows its motion and ignores its own value. */
-export function modulate(settings: Settings, motions: Motions, levels: SignalLevels, phases: Phases): Settings {
+/** Settings as shown: a linked setting follows its source and ignores its own value. */
+export function modulate({ settings, inputs }: Pick<GraphSession, 'settings' | 'inputs'>, outputs: Outputs): Settings {
     const live = { ...settings }
-    RANGE_KEYS.forEach((key, i) => {
-        const motion = motions[key]
-        // Each setting draws its own path.
-        if (motion) live[key] = follow(motion, levels, phases[key], settings.seed + i * 5.3)
-    })
+    for (const key of RANGE_KEYS) {
+        const input = inputs[key]
+        if (input) live[key] = follow(input, outputs)
+    }
     return live
 }
+
+/** The image before anything moves, for thumbnails. */
+export const atRest = (session: GraphSession) =>
+    modulate(session, readSources(session.sources, silence(), {}, session.settings.seed))
