@@ -87,32 +87,11 @@ export const useGraph = createGlobalState(() => {
         plug(cable)
     }
 
-    /** Keeps the limits or options, and links this source only. */
-    function replace({ key, source }: Cable) {
+    /** Without a source, a varied choice only changes with the shuffle button. */
+    function vary(key: LinkKey, isVaried: boolean) {
         remember()
-        const { inputs, links } = session.value
-        if (isLinkKey(key)) {
-            allow(key)
-            links[key] = [source]
-        }
-        else if (inputs[key]) inputs[key].parts = [{ source, weight: WEIGHTS.max, isInverted: inputs[key].parts[0]?.isInverted ?? false }]
-        else plug({ key, source })
-    }
-
-    /** Without a source, the choice only changes with the shuffle button. */
-    function vary(key: LinkKey) {
-        remember()
-        allow(key)
-        session.value.links[key] = []
-    }
-
-    function fix(key: TargetKey) {
-        remember()
-        if (isLinkKey(key)) {
-            session.value.links[key] = []
-            session.value.variations[key] = null
-        }
-        else session.value.inputs[key] = null
+        if (isVaried) allow(key)
+        else session.value.variations[key] = null
     }
 
     /** Removes nodes by id, with their cables, and other cables. */
@@ -134,5 +113,5 @@ export const useGraph = createGlobalState(() => {
         for (const id of nodes) if (!session.value.effects.includes(id as EffectKey)) Reflect.deleteProperty(positions, id)
     }
 
-    return { addSource, addEffect, sourcesOf, link, replace, vary, fix, remove }
+    return { addSource, addEffect, sourcesOf, link, vary, remove }
 })

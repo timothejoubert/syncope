@@ -1,7 +1,5 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useGraph } from '~/composables/use-graph'
-import { CHOICE_MODES } from '~/constants/graph'
 import { usePresets } from '~/composables/use-presets'
 import { useSession } from '~/composables/use-session'
 import { isSamePalette, PALETTES, type Palette } from '~/constants/palettes'
@@ -12,7 +10,6 @@ const COLORS = ['Fond', 'Milieu', 'Encre']
 
 const { session } = useSession()
 const { presets } = usePresets()
-const { vary, fix } = useGraph()
 
 const has = (palettes: Palette[], palette: Palette) => palettes.some(other => isSamePalette(other, palette))
 const unique = (palettes: Palette[]) => palettes.reduce<Palette[]>(withPalette, [])
@@ -59,11 +56,8 @@ function toggleAllowed(target: Palette) {
 
 <template>
     <VSetting
-        :mode="allowed ? 'shuffle' : 'fixed'"
         name="palette"
         label="Palette"
-        :modes="CHOICE_MODES"
-        @select="$event === 'fixed' ? fix('palette') : vary('palette')"
     >
         <template
             v-if="!allowed"

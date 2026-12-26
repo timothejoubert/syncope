@@ -5,6 +5,7 @@ import { PALETTES } from '~/constants/palettes'
 import { DEFAULT_SETTINGS } from '~/constants/settings'
 import { parseSession } from '~/utils/parse-session'
 import { randomSettings } from '~/utils/random-settings'
+import { parseGraph } from '~/utils/parse-graph'
 import { openVariations } from '~/utils/variations'
 
 describe('parseSession', () => {
@@ -95,7 +96,7 @@ describe('parseSession', () => {
 
     it('reads every saved preset without changing it', () => {
         expect(presets.length).toBeGreaterThan(0)
-        for (const preset of presets) expect(parseSession(preset)).toEqual(preset)
+        for (const preset of presets as { version: number }[]) expect(preset.version === 5 ? parseGraph(preset) : parseSession(preset)).toEqual(preset)
     })
 
     it('turns the routes and random limits of version 3 into motions', () => {

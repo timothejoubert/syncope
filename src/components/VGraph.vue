@@ -5,6 +5,7 @@ import { ConnectionMode, Panel, useNodesInitialized, useVueFlow, VueFlow, type C
 import '@vue-flow/core/dist/style.css'
 import { useCollapsed } from '~/composables/use-collapsed'
 import { useGraph } from '~/composables/use-graph'
+import { useLinking } from '~/composables/use-linking'
 import { useSession } from '~/composables/use-session'
 import { EFFECT_KEYS, EFFECTS, isLinkKey, SOURCE_TYPES, targetsOf, type Cable, type EffectKey, type TargetKey } from '~/constants/graph'
 import { MOTION_RANGES } from '~/constants/motions'
@@ -17,6 +18,7 @@ import VSourceNode from '~/components/VSourceNode.vue'
 
 const { session } = useSession()
 const { addSource, addEffect, sourcesOf, link, remove } = useGraph()
+const { start, cancel } = useLinking()
 const { dimensions, screenToFlowCoordinate, vueFlowRef, getNodes, getSelectedNodes, getSelectedEdges, addSelectedNodes, removeSelectedElements, updateNodeInternals, fitView } = useVueFlow()
 
 const collapsed = useCollapsed()
@@ -27,18 +29,17 @@ const nodes = computed(() => [
     ...session.value.effects.map(id => ({ id, type: 'effect', position: positionOf(id), dragHandle: '.v-node-handle' })),
 ])
 const names = computed(() => sourceNames(session.value.sources))
-const edges = computed(() => session.value.effects.flatMap(target => targetsOf(target).flatMap((key) => {
-    const label = key === 'palette' ? 'Palette' : isLinkKey(key) ? CHOICES[key].label : MOTION_RANGES[key].label
-    return sourcesOf(key).map(source => ({
+const labelOf = (key: TargetKey) => key === 'palette' ? 'Palette' : isLinkKey(key) ? CHOICES[key].label : MOTION_RANGES[key].label
+const edges = computed(() => session.value.effects.flatMap(target => targetsOf(target).flatMap(key =>
+    sourcesOf(key).map(source => ({
         id: `${key}:${source}`,
         type: 'cable',
         source,
         target,
         targetHandle: key,
         updatable: collapsed.value.includes(target) ? false : 'target' as const,
-        ariaLabel: `${names.value[source]} vers ${label}`,
-    }))
-})))
+        ariaLabel: `${names.value[source]} vers ${labelOf(key)}`,
+    })))))
 const sources = computed(() => Object.fromEntries(session.value.sources.map(source => [source.id, source])))
 const missing = computed(() => EFFECT_KEYS.filter(key => !session.value.effects.includes(key)))
 
@@ -140,6 +141,17 @@ watch(edges, async () => {
     updateNodeInternals()
 }, { flush: 'post' })
 
+const hint = computed(() => {
+    if (!start.value) return ''
+    return 'source' in start.value
+        ? `${names.value[start.value.source]} : choisis le paramètre à relier ou à débrancher. Échap pour annuler.`
+        : `${labelOf(start.value.key)} : choisis la source à relier ou à débrancher. Échap pour annuler.`
+})
+function cancelOutside({ target }: MouseEvent) {
+    if (!(target as Element).closest('.vue-flow__handle')) cancel()
+}
+onKeyStroke('Escape', cancel)
+
 onKeyStroke(['Backspace', 'Delete'], (event) => {
     if (event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement) return
     remove(getSelectedNodes.value.map(({ id }) => id), getSelectedEdges.value.map(cableOf))
@@ -153,6 +165,7 @@ onKeyStroke(['Backspace', 'Delete'], (event) => {
         :class="$style.root"
         :connection-mode="ConnectionMode.Strict"
         :delete-key-code="null"
+        :connect-on-click="false"
         :min-zoom="0.25"
         :max-zoom="1.5"
         :edge-updater-radius="14"
@@ -160,7 +173,8 @@ onKeyStroke(['Backspace', 'Delete'], (event) => {
         pan-on-scroll
         elevate-edges-on-select
         @init="frameAll"
-        @connect="link(cableOf($event))"
+        @connect="link(cableOf($event)); cancel()"
+        @click="cancelOutside"
         @mousedown.capture="pull"
         @edge-update-start="grabbedAt = $event.event"
         @edge-update="move($event.edge, $event.connection)"
@@ -196,6 +210,12 @@ onKeyStroke(['Backspace', 'Delete'], (event) => {
             position="bottom-left"
             :class="$style.tools"
         >
+            <p
+                role="status"
+                :class="$style.hint"
+            >
+                <span v-if="hint">{{ hint }}</span>
+            </p>
             <div
                 role="group"
                 aria-label="Ajouter une source"
@@ -256,7 +276,8 @@ onKeyStroke(['Backspace', 'Delete'], (event) => {
         cursor: crosshair;
 
         &:hover,
-        &:global(.connecting) {
+        &:global(.connecting),
+        &:global(.v-handle-picked) {
             background: $color-text;
         }
     }
@@ -271,6 +292,15 @@ onKeyStroke(['Backspace', 'Delete'], (event) => {
     display: flex;
     flex-wrap: wrap;
     gap: 0.75rem 1.5rem;
+}
+
+.hint {
+    flex-basis: 100%;
+
+    > span {
+        padding: 0.5rem 0.75rem;
+        background: $color-ground;
+    }
 }
 
 .group {

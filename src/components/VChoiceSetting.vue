@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useGraph } from '~/composables/use-graph'
 import { usePlayback } from '~/composables/use-playback'
-import { CHOICE_MODES } from '~/constants/graph'
 import { useSession } from '~/composables/use-session'
 import { CHOICES, keysOf, type ChoiceKey } from '~/constants/settings'
 import VSetting from '~/components/VSetting.vue'
@@ -11,7 +9,6 @@ const props = defineProps<{ name: ChoiceKey }>()
 
 const { session } = useSession()
 const { frame } = usePlayback()
-const { vary, fix } = useGraph()
 const options = computed(() => CHOICES[props.name].options as Record<string, string>)
 
 // Each choice has its own option type: plain strings let one component handle them all.
@@ -36,11 +33,8 @@ const allowed = computed({
 
 <template>
     <VSetting
-        :mode="allowed ? 'shuffle' : 'fixed'"
         :name="name"
         :label="CHOICES[name].label"
-        :modes="CHOICE_MODES"
-        @select="$event === 'fixed' ? fix(name) : vary(name)"
     >
         <template
             v-if="!allowed"

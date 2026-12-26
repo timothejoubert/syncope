@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useGraph } from '~/composables/use-graph'
 import { usePlayback } from '~/composables/use-playback'
 import { useSession } from '~/composables/use-session'
 import { WEIGHTS } from '~/constants/graph'
-import { MODES, MOTION_RANGES, type MotionKey } from '~/constants/motions'
+import { MOTION_RANGES, type MotionKey } from '~/constants/motions'
 import { formatValue } from '~/utils/format-value'
 import { sourceNames } from '~/utils/source-names'
 import VLimits from '~/components/VLimits.vue'
@@ -14,7 +13,6 @@ const props = defineProps<{ name: MotionKey }>()
 
 const { session } = useSession()
 const { frame } = usePlayback()
-const { fix } = useGraph()
 const names = computed(() => sourceNames(session.value.sources))
 
 const range = computed(() => MOTION_RANGES[props.name])
@@ -38,12 +36,9 @@ const captions = computed<[string, string]>(() => only.value?.isInverted ? ['sou
 
 <template>
     <VSetting
-        mode="fixed"
         :name="name"
         :label="range.label"
-        :value="input || name !== 'wave' ? formatValue(live, range.step) : undefined"
-        :modes="{ fixed: name === 'wave' ? 'Arrêtée' : MODES.fixed }"
-        @select="fix(name)"
+        :value="input || name !== 'wave' ? formatValue(live, range.step) : 'arrêtée'"
     >
         <template v-if="input">
             <VLimits

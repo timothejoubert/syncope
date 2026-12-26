@@ -16,6 +16,9 @@ graphe (session version 5, `src/constants/graph.ts`) : des sources envoient une
 valeur de 0 à 1 aux entrées des effets, et chaque entrée garde ses limites.
 Plusieurs sources sur une entrée se mélangent en moyenne pondérée, donc les
 limites tiennent toujours ; sur un choix, chacune déclenche un changement.
+Un lien se fait en tirant un câble, ou en choisissant ses deux bouts l'un après
+l'autre (clic ou Entrée, `src/composables/use-linking.ts`) : c'est le seul accès
+au clavier.
 `src/utils/parse-graph.ts` convertit les presets de `main` ; l'inverse n'existe
 pas : un preset écrit ici ne s'ouvre pas correctement là-bas. La détection et
 les réactions ne sont pas branchées. Vue Flow gère déplacement et

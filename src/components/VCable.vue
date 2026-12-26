@@ -62,7 +62,8 @@ const path = computed(() => getBezierPath(props)[0])
     stroke-width: 22;
 }
 
-// A selected cable passes in front of the nodes: it would cover their connectors.
+// A selected cable, or one being pulled, passes in front of the nodes: it would cover their connectors.
+:global(.vue-flow__connection) .target,
 .target--off {
     pointer-events: none;
 }

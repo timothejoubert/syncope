@@ -1,4 +1,4 @@
-import { MODES, type Limits, type MotionKey } from '~/constants/motions'
+import type { Limits, MotionKey } from '~/constants/motions'
 import { CHOICE_KEYS, keysOf, RANGE_KEYS, RANGES, type ChoiceKey } from '~/constants/settings'
 import type { SignalKey } from '~/constants/signals'
 
@@ -50,9 +50,6 @@ export type TargetKey = MotionKey | LinkKey
 
 export interface Cable { key: TargetKey, source: string }
 export const isLinkKey = (key: TargetKey): key is LinkKey => (LINK_KEYS as TargetKey[]).includes(key)
-
-/** What a choice does without a source. */
-export const CHOICE_MODES = { fixed: MODES.fixed, shuffle: 'Bouton Hasard' }
 
 interface Effect {
     label: string

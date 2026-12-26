@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { Handle, Position } from '@vue-flow/core'
 import { usePlayback } from '~/composables/use-playback'
 import { THRESHOLDS, type Source } from '~/constants/graph'
 import { SECONDS } from '~/constants/motions'
 import { SIGNALS } from '~/constants/signals'
 import { TRIGGER } from '~/utils/track-choices'
+import VConnector from '~/components/VConnector.vue'
 import VLimits from '~/components/VLimits.vue'
 import VNode from '~/components/VNode.vue'
 
@@ -77,9 +77,9 @@ const { frame } = usePlayback()
             :style="{ '--level': frame.outputs[source.id] ?? 0, '--trigger': TRIGGER }"
         />
         <template #connectors>
-            <Handle
-                type="source"
-                :position="Position.Right"
+            <VConnector
+                :end="{ source: source.id }"
+                :label="`Relier ${label}`"
             />
         </template>
     </VNode>

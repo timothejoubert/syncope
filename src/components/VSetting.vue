@@ -1,40 +1,22 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Handle, Position } from '@vue-flow/core'
 import { useGraph } from '~/composables/use-graph'
 import { useSession } from '~/composables/use-session'
-import type { TargetKey } from '~/constants/graph'
+import { isLinkKey, type TargetKey } from '~/constants/graph'
 import { sourceNames } from '~/utils/source-names'
+import VConnector from '~/components/VConnector.vue'
 
 const props = defineProps<{
     name: TargetKey
     label: string
     value?: string
-    /** What the setting can do without a source. */
-    modes: Record<string, string>
-    /** One of the modes. A linked source takes over. */
-    mode: string
 }>()
 
-// Not a model: choosing the current mode again is how the sources are unlinked.
-const emit = defineEmits<{ select: [mode: string] }>()
-
 const { session } = useSession()
-const { sourcesOf, link, replace, remove } = useGraph()
-const names = computed(() => sourceNames(session.value.sources))
-const linked = computed(() => sourcesOf(props.name))
-const others = computed(() => session.value.sources.filter(({ id }) => !linked.value.includes(id)))
-
-/** The menu does what pulling cables does, for the keyboard. `add:` and `drop:` come before the id of a source. */
-const choice = computed({
-    get: () => linked.value.length > 1 ? 'several' : linked.value[0] ?? props.mode,
-    set: (next) => {
-        const [action, source] = next.split(/:(.*)/)
-        if (Object.hasOwn(props.modes, next)) emit('select', next)
-        else if (source && action === 'add') link({ key: props.name, source })
-        else if (source && action === 'drop') remove([], [{ key: props.name, source }])
-        else replace({ key: props.name, source: next })
-    },
+const { sourcesOf, vary } = useGraph()
+const linked = computed(() => {
+    const names = sourceNames(session.value.sources)
+    return sourcesOf(props.name).map(id => names[id]).join(', ')
 })
 </script>
 
@@ -44,11 +26,11 @@ const choice = computed({
         :aria-label="label"
         :class="[$style.root, $slots.inline && $style['root--inline']]"
     >
-        <Handle
-            :id="name"
-            type="target"
-            :position="Position.Left"
-            :class="[$style.handle, linked.length && 'v-handle-linked']"
+        <VConnector
+            :end="{ key: name }"
+            :label="linked ? `Relier ${label}, relié à ${linked}` : `Relier ${label}`"
+            :is-linked="linked !== ''"
+            :class="$style.connector"
         />
         <span>
             {{ label }}
@@ -58,56 +40,23 @@ const choice = computed({
             >{{ value }}</span>
         </span>
         <slot name="inline" />
-        <select
-            v-model="choice"
-            :aria-label="`${label}, source`"
+        <!-- Several sources on a value have a line each, below. -->
+        <span
+            v-if="linked && (isLinkKey(name) || sourcesOf(name).length === 1)"
+            :class="$style.linked"
+        >{{ linked }}</span>
+        <label
+            v-else-if="isLinkKey(name)"
+            :class="$style.vary"
+            title="Le bouton Hasard peut le changer"
         >
-            <option
-                v-for="(text, key) in modes"
-                :key="key"
-                :value="key"
+            <input
+                type="checkbox"
+                :checked="session.variations[name] !== null"
+                @change="vary(name, ($event.target as HTMLInputElement).checked)"
             >
-                {{ text }}
-            </option>
-            <option
-                v-if="linked.length > 1"
-                value="several"
-                hidden
-            >
-                {{ linked.length }} sources
-            </option>
-            <option
-                v-for="{ id } in session.sources"
-                :key="id"
-                :value="id"
-            >
-                {{ names[id] }}
-            </option>
-            <optgroup
-                v-if="linked.length && others.length"
-                label="Ajouter"
-            >
-                <option
-                    v-for="{ id } in others"
-                    :key="id"
-                    :value="`add:${id}`"
-                >
-                    + {{ names[id] }}
-                </option>
-            </optgroup>
-            <optgroup
-                v-if="linked.length > 1"
-                label="Retirer"
-            >
-                <option
-                    v-for="id in linked"
-                    :key="id"
-                    :value="`drop:${id}`"
-                >
-                    − {{ names[id] }}
-                </option>
-            </optgroup>
-        </select>
+            Varier
+        </label>
         <div
             v-if="$slots.default"
             :class="$style.control"
@@ -119,26 +68,44 @@ const choice = computed({
 
 <style lang="scss" module>
 .root {
+    --v-setting-height: 1.75rem;
+
     position: relative;
     display: grid;
     align-items: center;
     gap: 0 0.75rem;
-    grid-template-columns: 1fr 9.5rem;
+    grid-template-columns: auto 1fr;
+    grid-template-rows: minmax(var(--v-setting-height), auto);
 }
 
 .root--inline {
-    grid-template-columns: 3.75rem 1fr 6.75rem;
+    --v-setting-height: #{$control-height};
+
+    grid-template-columns: 3.75rem 1fr auto;
 }
 
 // Out of the node padding, so that it sits on the edge of the node, level with the name.
-.handle {
-    top: $control-height * 0.5;
+.connector {
+    top: calc(var(--v-setting-height) / 2);
     left: -1rem;
 }
 
 .value {
     color: $color-muted;
     font-variant-numeric: tabular-nums;
+}
+
+.linked {
+    color: $color-muted;
+    text-align: right;
+}
+
+.vary {
+    display: flex;
+    min-height: 1.75rem;
+    align-items: center;
+    gap: 0.5rem;
+    justify-self: end;
 }
 
 .control {

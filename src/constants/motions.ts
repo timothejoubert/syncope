@@ -2,9 +2,6 @@ import { keysOf, RANGE_KEYS, RANGES, type RangeKey } from '~/constants/settings'
 import type { SignalKey } from '~/constants/signals'
 import { clamp } from '~/utils/clamp'
 
-export const MODES = { fixed: 'Fixe', sound: 'Son', random: 'Aléatoire', alternate: 'Va-et-vient' }
-export type Mode = keyof typeof MODES
-
 export type Limits = [number, number]
 
 interface SoundMotion {
