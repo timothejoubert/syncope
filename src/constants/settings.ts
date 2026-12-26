@@ -7,19 +7,19 @@ import { PALETTES, type Palette } from '~/constants/palettes'
 export const CHOICES = {
     shape: {
         label: 'Forme',
-        options: { taper: 'Triangle effilé', line: 'Trait', circle: 'Cercle', arc: 'Quart d’arc', band: 'Bande' },
+        options: { taper: 'Triangle effilé', line: 'Trait', circle: 'Cercle', arc: 'Quart d’arc', band: 'Bande', ring: 'Anneau', diamond: 'Losange', chevron: 'Chevron' },
     },
     grid: {
         label: 'Disposition',
-        options: { columns: 'Colonnes', square: 'Grille', staggered: 'Quinconce', rings: 'Concentrique' },
+        options: { columns: 'Colonnes', square: 'Grille', staggered: 'Quinconce', rings: 'Concentrique', spiral: 'Spirale', rays: 'Rayons', kaleidoscope: 'Kaléidoscope' },
     },
     field: {
         label: 'Zones',
-        options: { waves: 'Ondes', noise: 'Nuages', radial: 'Cercles' },
+        options: { waves: 'Ondes', noise: 'Nuages', radial: 'Cercles', diagonal: 'Diagonales', interference: 'Interférences', blocks: 'Blocs' },
     },
     effect: {
         label: 'Action',
-        options: { shift: 'Décalage', length: 'Longueur', thickness: 'Épaisseur', rotation: 'Rotation', vanish: 'Disparition' },
+        options: { shift: 'Décalage', length: 'Longueur', thickness: 'Épaisseur', rotation: 'Rotation', vanish: 'Disparition', size: 'Taille', tilt: 'Inclinaison', negative: 'Négatif' },
     },
 } as const
 

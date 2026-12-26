@@ -30,9 +30,21 @@ float echo(float dist) {
     return mix(history[i], history[i + 1], fract(at));
 }
 
+const float TURN = 6.2832;
+vec2 direction(float angle) { return vec2(cos(angle), sin(angle)); }
+
 float restField(vec2 p, vec2 centre) {
     if (field == FIELD_WAVES) return .5 + .5 * sin(p.x * 5.5 + seed + time * .5 + 1.4 * sin(p.y * 5. + seed * 2. - time * .3));
     if (field == FIELD_NOISE) return smoothstep(.15, .85, noise(p * 3.2 + seed * 7. + time * .15));
+    if (field == FIELD_DIAGONAL) return .5 + .5 * sin((p.x + p.y) * 9. + seed - time * .6);
+    if (field == FIELD_INTERFERENCE) {
+        vec2 source = direction(seed) * .45;
+        return .5 + .25 * (sin(length(p - centre - source) * 24. - time) + sin(length(p - centre + source) * 24. - time * 1.1));
+    }
+    if (field == FIELD_BLOCKS) {
+        vec2 block = floor((p - centre) * 5.) + floor(seed * 10.);
+        return smoothstep(.3, .7, .5 + .5 * sin(TURN * hash(block) + time * (.4 + hash(block + 9.))));
+    }
     return .5 + .5 * cos(length(p - centre) * 13. - time * .8 + seed);
 }
 
@@ -63,8 +75,20 @@ void main() {
     p.x += burst * (noise(vec2(row * 7.3, seed + time * .4)) - .5) * (.1 + glitch * .4);
 
     float w = 1. / density;
+    // Width of a cell here: only the rays change it, they widen outwards.
+    float unit = w;
+    float visible = 1.;
     vec2 cell, l, middle;
     float aspect;
+
+    if (grid == GRID_KALEIDOSCOPE) {
+        vec2 c = p - centre;
+        float sector = TURN / 6.;
+        float angle = abs(mod(atan(c.y, c.x) + sector * .5, sector) - sector * .5);
+        // Turned, so the mirrors cut through the cells instead of following them.
+        p = centre + direction(angle + .26) * length(c);
+    }
+
     if (grid == GRID_RINGS) {
         aspect = 2.;
         vec2 c = p - centre;
@@ -78,6 +102,41 @@ void main() {
         l = vec2(fract(a), fract(r)) - .5;
         float angle = ((cell.x + .5) / count - .5) * 6.2832;
         middle = centre + vec2(cos(angle), sin(angle)) * (ring + .5) * w * aspect;
+    } else if (grid == GRID_SPIRAL) {
+        aspect = 2.;
+        // An even number of arms, so bands keep alternating.
+        const float arms = 6.;
+        vec2 c = p - centre;
+        float r = length(c) / (w * aspect);
+        float turn = atan(c.y, c.x) / TURN + .5;
+        float ring = floor(r - arms * turn);
+        // Distance from the centre along the middle of the arm. The cells are counted
+        // from it, not from the angle, so they carry on where the angle starts over.
+        float s = ring + .5 + arms * turn;
+        float a = aspect * TURN * .5 * s * abs(s) / arms;
+        if (effect == EFFECT_SHIFT) a += amount * .4 * TURN * s * aspect * fieldAt(centre + vec2(s * w * aspect, 0.), centre);
+        cell = vec2(floor(a), mod(ring, arms));
+        l = vec2(fract(a), fract(r - arms * turn)) - .5;
+        float reach = sqrt(abs(cell.x + .5) * arms / (aspect * TURN * .5));
+        middle = centre + direction(((reach - ring - .5) / arms - .5) * TURN) * reach * w * aspect;
+    } else if (grid == GRID_RAYS) {
+        aspect = effect == EFFECT_ROTATION ? 1. : 3.;
+        vec2 c = p - centre;
+        float r = max(length(c), 1e-4);
+        float count = 2. * floor(density * 1.5);
+        float a = (atan(c.y, c.x) / TURN + .5) * count;
+        float col = floor(a);
+        vec2 ray = direction(((col + .5) / count - .5) * TURN);
+        // Logarithmic, so cells keep their proportions while they shrink towards the centre.
+        float scale = count / TURN / aspect;
+        float y = log(r) * scale;
+        if (effect == EFFECT_SHIFT) y += amount * 1.2 * fieldAt(centre + ray * r, centre);
+        cell = vec2(col, floor(y));
+        l = vec2(fract(a), fract(y)) - .5;
+        middle = centre + ray * exp((cell.y + .5) / scale);
+        unit = r * TURN / count;
+        // Cells thinner than two pixels would only flicker.
+        visible = smoothstep(1.5, 2.5, unit * size.y * px);
     } else {
         aspect = grid == GRID_COLUMNS && effect != EFFECT_ROTATION ? 6. : 1.;
         // Counted from the centre, so a density driven by sound zooms instead of sliding.
@@ -93,7 +152,6 @@ void main() {
     }
 
     float f = mix(1., fieldAt(middle, centre), amount);
-    float visible = 1.;
     if (effect == EFFECT_LENGTH) l.y /= mix(.12, 1., f);
     if (effect == EFFECT_THICKNESS) l.x /= mix(.12, 1., f);
     if (effect == EFFECT_ROTATION) {
@@ -102,7 +160,15 @@ void main() {
         v = mat2(cos(a), sin(a), -sin(a), cos(a)) * v;
         l = vec2(v.x, v.y / aspect);
     }
-    if (effect == EFFECT_VANISH) visible = step(hash(cell + seed) * .7 + .1, f);
+    if (effect == EFFECT_SIZE) l /= mix(.12, 1., f);
+    // Wrapped, so what leans out of a cell comes back from its neighbour.
+    if (effect == EFFECT_TILT) {
+        float x = l.x + (1. - f) * 2. * l.y + .5;
+        cell.x += floor(x);
+        l.x = fract(x) - .5;
+    }
+    bool isNegative = effect == EFFECT_NEGATIVE && f < .6;
+    if (effect == EFFECT_VANISH) visible *= step(hash(cell + seed) * .7 + .1, f);
 
     float t = l.y + .5;
     vec2 v = vec2(l.x, l.y * aspect);
@@ -116,22 +182,35 @@ void main() {
         vec2 q = l;
         if (hash(cell + seed + 3.) > .5) q.x = -q.x;
         d = abs(length(q + .5) - .5) - .17;
-    } else d = abs(l.x) - .5;
+    } else if (shape == SHAPE_RING) {
+        v.y -= clamp(v.y, -(aspect - 1.) * .5, (aspect - 1.) * .5);
+        d = abs(abs(length(v) - .24) - .16) - .06;
+    } else if (shape == SHAPE_DIAMOND) d = (abs(l.x) + abs(l.y) - .5) * .7;
+    else if (shape == SHAPE_CHEVRON) d = (abs(fract(v.y + abs(l.x)) - .5) - .25) * .7;
+    else d = abs(l.x) - .5;
     d = max(d, max(abs(l.x) - .5, (abs(l.y) - .5) * aspect));
 
     float dust = hash(floor(frag) + floor(seed * 50.)) - .5;
     float patchy = .35 + noise(p * 5. + seed);
     float g = clamp(t + dust * grain * .75 * patchy, 0., 1.);
-    float edge = 1. / (w * size.y * px);
+    float edge = 1. / (unit * size.y * px);
     // Fades outside the edge only: a centred fade draws a seam between touching cells.
-    float mask = (1. - smoothstep(0., 2. * edge, d)) * visible;
+    float mask = (1. - smoothstep(0., 2. * edge, d));
+    bool isMid = shape == SHAPE_BAND && mod(cell.x + cell.y, 2.) > .5;
+    if (isNegative) {
+        g = 1. - g;
+        // Bands leave no ground to swap with: their two colours swap instead.
+        if (shape == SHAPE_BAND) isMid = !isMid;
+        else mask = 1. - mask;
+    }
+    mask *= visible;
 
-    vec3 plain = shape == SHAPE_BAND && mod(cell.x + cell.y, 2.) > .5 ? mid : top;
+    vec3 plain = isMid ? mid : top;
     vec3 ink = mix(plain, ramp(g), gradient);
     vec3 smoothInk = mix(bg, ink, mask);
 
     // Coverage towards the light colour, thresholded on the Bayer grid.
-    float cover = mask * mix(shape == SHAPE_BAND && mod(cell.x + cell.y, 2.) > .5 ? .5 : 1., 1. - g, gradient);
+    float cover = mask * mix(isMid ? .5 : 1., 1. - g, gradient);
     vec3 dots = cover > bayer8(dotCell) + .01 ? top : bg;
     vec3 result = mix(smoothInk, dots, dither);
     result += dust * grain * .16 * (1. - dither);
