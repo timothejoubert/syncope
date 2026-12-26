@@ -69,7 +69,7 @@ const linked = computed(() => {
 .root--inline {
     --v-setting-height: #{$control-height};
 
-    grid-template-columns: 3.75rem 1fr;
+    grid-template-columns: 5rem 1fr;
 }
 
 // Out of the node padding, so that it sits on the edge of the node, level with the name.

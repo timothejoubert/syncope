@@ -3,6 +3,7 @@ import { useCollapsed } from '~/composables/use-collapsed'
 import { useSession } from '~/composables/use-session'
 import { EFFECTS, FIRST_FREE_PATH, isLinkKey, LINK_KEYS, openThresholds, targetsOf, WEIGHTS, type Cable, type EffectKey, type LinkKey, type Position, type Source, type SourceType, type TargetKey } from '~/constants/graph'
 import { MOTION_KEYS, reachFrom, SECONDS } from '~/constants/motions'
+import { keysOf } from '~/constants/settings'
 import { openVariations, withPalette } from '~/utils/variations'
 
 /** Changes to the graph. Each one can be undone. */
@@ -32,7 +33,7 @@ export const useGraph = createGlobalState(() => {
     function addEffect(key: EffectKey, position: Position) {
         remember()
         const { settings, effects, positions } = session.value
-        for (const input of EFFECTS[key].inputs) if (input !== 'wave') settings[input] = EFFECTS[key].start ?? settings[input]
+        Object.assign(settings, EFFECTS[key].start)
         positions[key] = position
         effects.push(key)
         return key
@@ -98,7 +99,7 @@ export const useGraph = createGlobalState(() => {
         if (!removed.length && !unplugged.length && !sources.some(({ id }) => nodes.includes(id))) return
         remember()
         unplugged.forEach(unlink)
-        for (const key of removed.flatMap(effect => EFFECTS[effect].inputs)) if (key !== 'wave') settings[key] = 0
+        for (const key of removed.flatMap(effect => keysOf(EFFECTS[effect].start ?? {}))) settings[key] = 0
         session.value.sources = sources.filter(({ id }) => !nodes.includes(id))
         session.value.effects = effects.filter(key => !removed.includes(key))
         // A node added later may take the same id, and should open.

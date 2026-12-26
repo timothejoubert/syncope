@@ -1,6 +1,6 @@
 import { EFFECT_KEYS, EFFECTS, LINK_KEYS, openThresholds, THRESHOLDS, WEIGHTS, type EffectKey, type Input, type Inputs, type Links, type Position, type Source } from '~/constants/graph'
 import { MOTION_KEYS, MOTION_RANGES, SECONDS, type Motions } from '~/constants/motions'
-import type { Settings } from '~/constants/settings'
+import { keysOf, type Settings } from '~/constants/settings'
 import { SIGNALS, type SignalKey } from '~/constants/signals'
 import { list, number, parseLimits, parseSession, record, type Session } from '~/utils/parse-session'
 import type { Variations } from '~/utils/variations'
@@ -21,8 +21,10 @@ type Graph = Pick<GraphSession, 'sources' | 'inputs' | 'links' | 'effects' | 'po
 
 /** Effects the image needs, plus the ones that show or are linked. */
 function usedEffects(settings: Settings, inputs: Inputs) {
-    return EFFECT_KEYS.filter(key => EFFECTS[key].start === undefined
-        || EFFECTS[key].inputs.some(input => inputs[input] || (input !== 'wave' && settings[input] > 0)))
+    return EFFECT_KEYS.filter((key) => {
+        const { start, inputs: own } = EFFECTS[key]
+        return !start || own.some(input => inputs[input]) || keysOf(start).some(input => settings[input] > 0)
+    })
 }
 
 /** One source per signal and per duration, since those moved together. Random settings each keep their own path. */
@@ -78,7 +80,10 @@ function parseStored(source: Record<string, unknown>, { settings, variations }: 
         return [key, variations[key] ? ids.filter(isSource) : []]
     })) as unknown as Links
     const used = usedEffects(settings, inputs)
-    const positions = Object.entries(record(source.positions)).flatMap(([id, value]) => {
+    const effects = list(source.effects)
+    // Grain and dithering had a node each at first: laid out again, since the nodes changed size.
+    const isCurrent = effects.includes('matter')
+    const positions = Object.entries(isCurrent ? record(source.positions) : {}).flatMap(([id, value]) => {
         const { x, y } = record(value)
         return Number.isFinite(x) && Number.isFinite(y) ? [[id, { x, y }]] : []
     })
@@ -86,7 +91,7 @@ function parseStored(source: Record<string, unknown>, { settings, variations }: 
         sources,
         inputs,
         links,
-        effects: EFFECT_KEYS.filter(key => used.includes(key) || list(source.effects).includes(key)),
+        effects: EFFECT_KEYS.filter(key => used.includes(key) || effects.includes(key)),
         positions: Object.fromEntries(positions),
     }
 }

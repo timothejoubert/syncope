@@ -21,7 +21,21 @@ describe('parseGraph', () => {
         ])
         expect(inputs.amount).toEqual({ limits: [0, 1], parts: [{ source: 'bass', weight: 1, isInverted: true }] })
         expect(inputs.dither?.parts[0]?.source).toBe('bass')
-        expect(effects).toEqual(['pattern', 'color', 'deformation', 'dither', 'glitch'])
+        expect(effects).toEqual(['pattern', 'color', 'deformation', 'matter', 'glitch'])
+    })
+
+    it('gathers grain and dithering, and lays the graph out again', () => {
+        const { effects, inputs, positions } = parseGraph({
+            version: 5,
+            settings: { amount: 0, glitch: 0, flash: 0 },
+            effects: ['pattern', 'color', 'grain', 'dither'],
+            sources: [{ id: 'a', type: 'alternate', seconds: 5 }],
+            inputs: { grain: { limits: [0, 1], source: 'a' } },
+            positions: { pattern: { x: 1, y: 2 }, grain: { x: 3, y: 4 } },
+        })
+        expect(effects).toEqual(['pattern', 'color', 'matter'])
+        expect(inputs.grain?.parts[0]?.source).toBe('a')
+        expect(positions).toEqual({})
     })
 
     it('reads its own output back', () => {

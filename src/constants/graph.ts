@@ -1,5 +1,5 @@
 import type { Limits, MotionKey } from '~/constants/motions'
-import { CHOICE_KEYS, keysOf, RANGE_KEYS, RANGES, type ChoiceKey } from '~/constants/settings'
+import { CHOICE_KEYS, keysOf, RANGE_KEYS, RANGES, type ChoiceKey, type RangeKey } from '~/constants/settings'
 import type { SignalKey } from '~/constants/signals'
 
 export const SOURCE_TYPES = { sound: 'Son', random: 'Aléatoire', alternate: 'Va-et-vient' }
@@ -55,21 +55,20 @@ interface Effect {
     label: string
     choices: LinkKey[]
     inputs: MotionKey[]
-    /** Value of its settings when added. Without it, the image needs the effect: it cannot be removed. */
-    start?: number
+    /** Settings that show the effect: their values when added, and zero without it. An effect with none is always there. */
+    start?: Partial<Record<RangeKey, number>>
 }
 
 const effect = (settings: Effect) => settings
 
 export const EFFECTS = {
-    pattern: effect({ label: 'Motif', choices: ['shape', 'grid'], inputs: ['density', 'speed'] }),
+    pattern: effect({ label: 'Motif', choices: ['shape', 'grid'], inputs: ['density'] }),
     color: effect({ label: 'Couleur', choices: ['palette'], inputs: ['gradient'] }),
     // The wave travels through the field: it shows nothing without a deformation.
-    deformation: effect({ label: 'Déformation', choices: ['field', 'effect'], inputs: ['amount', 'wave'], start: RANGES.amount.initial }),
-    grain: effect({ label: 'Grain', choices: [], inputs: ['grain'], start: RANGES.grain.initial }),
-    dither: effect({ label: 'Tramage', choices: [], inputs: ['dither'], start: 1 }),
-    glitch: effect({ label: 'Parasites', choices: [], inputs: ['glitch'], start: 0.5 }),
-    flash: effect({ label: 'Flash', choices: [], inputs: ['flash'], start: 0.3 }),
+    deformation: effect({ label: 'Déformation', choices: ['field', 'effect'], inputs: ['amount', 'wave', 'speed'], start: { amount: RANGES.amount.initial } }),
+    matter: effect({ label: 'Matière', choices: [], inputs: ['grain', 'dither'] }),
+    glitch: effect({ label: 'Parasites', choices: [], inputs: ['glitch'], start: { glitch: 0.5 } }),
+    flash: effect({ label: 'Flash', choices: [], inputs: ['flash'], start: { flash: 0.3 } }),
 }
 export type EffectKey = keyof typeof EFFECTS
 export const targetsOf = (key: EffectKey): TargetKey[] => [...EFFECTS[key].choices, ...EFFECTS[key].inputs]

@@ -94,9 +94,13 @@ describe('parseSession', () => {
         expect(variations).toEqual({ ...openVariations(), grid: null })
     })
 
-    it('reads every saved preset without changing it', () => {
+    it('reads every saved preset without changing its image', () => {
         expect(presets.length).toBeGreaterThan(0)
-        for (const preset of presets as { version: number }[]) expect(preset.version === 5 ? parseGraph(preset) : parseSession(preset)).toEqual(preset)
+        for (const preset of presets as Record<string, unknown>[]) {
+            const graph = parseGraph(preset)
+            expect(graph).toMatchObject({ label: preset.label, settings: preset.settings })
+            expect(parseGraph(JSON.parse(JSON.stringify(graph)))).toEqual(graph)
+        }
     })
 
     it('turns the routes and random limits of version 3 into motions', () => {
