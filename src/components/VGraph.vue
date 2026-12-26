@@ -221,6 +221,7 @@ onKeyStroke(['Backspace', 'Delete'], (event) => {
                 aria-label="Ajouter une source"
                 :class="$style.group"
             >
+                <span aria-hidden="true">Sources</span>
                 <button
                     v-for="(label, type) in SOURCE_TYPES"
                     :key="type"
@@ -236,6 +237,7 @@ onKeyStroke(['Backspace', 'Delete'], (event) => {
                 aria-label="Ajouter un effet"
                 :class="$style.group"
             >
+                <span aria-hidden="true">Effets</span>
                 <button
                     v-for="key in missing"
                     :key="key"
@@ -245,7 +247,13 @@ onKeyStroke(['Backspace', 'Delete'], (event) => {
                     + {{ EFFECTS[key].label }}
                 </button>
             </div>
-            <div :class="$style.group">
+        </Panel>
+        <Panel position="bottom-right">
+            <div
+                role="group"
+                aria-label="Disposer les nodes"
+                :class="$style.group"
+            >
                 <button
                     type="button"
                     @click="toggleAll"
@@ -290,8 +298,12 @@ onKeyStroke(['Backspace', 'Delete'], (event) => {
 
 .tools {
     display: flex;
+
+    // Beside the buttons on the right.
+    max-width: calc(100% - 17rem);
     flex-wrap: wrap;
-    gap: 0.75rem 1.5rem;
+    align-items: end;
+    gap: 0.75rem;
 }
 
 .hint {
@@ -306,6 +318,14 @@ onKeyStroke(['Backspace', 'Delete'], (event) => {
 .group {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
+    padding: 0.5rem;
+    background: $color-ground;
     gap: 0.5rem;
+
+    > span {
+        color: $color-muted;
+        padding-inline: 0.25rem;
+    }
 }
 </style>

@@ -1,9 +1,12 @@
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { createGlobalState } from '@vueuse/core'
 import stored from 'virtual:presets'
 import { useSession } from '~/composables/use-session'
-import { parseGraph } from '~/utils/parse-graph'
+import { parseGraph, type GraphSession } from '~/utils/parse-graph'
 import { slugify } from '~/utils/slugify'
+
+/** Without the layout: moving a node does not change the preset. */
+const contentOf = (session: GraphSession) => JSON.stringify({ ...parseGraph(JSON.parse(JSON.stringify(session))), positions: null })
 
 /** Presets saved as files in `presets/`. Saving needs the development server. */
 export const usePresets = createGlobalState(() => {
@@ -13,6 +16,12 @@ export const usePresets = createGlobalState(() => {
 
     const indexOf = (label: string) => presets.value.findIndex(preset => slugify(preset.label) === slugify(label))
     const isExisting = (label: string) => indexOf(label) >= 0
+
+    /** Whether the current session has changes its preset lacks. `undefined` when it comes from none. */
+    const isModified = computed(() => {
+        const preset = presets.value[indexOf(session.value.label)]
+        return preset && contentOf(preset) !== contentOf(session.value)
+    })
 
     async function send(method: 'PUT' | 'DELETE', preset: object) {
         const body = JSON.stringify(preset)
@@ -86,5 +95,5 @@ export const usePresets = createGlobalState(() => {
         return true
     }
 
-    return { presets, status, isExisting, save, rename, duplicate, remove, canSave: import.meta.env.DEV }
+    return { presets, status, isExisting, isModified, save, rename, duplicate, remove, canSave: import.meta.env.DEV }
 })

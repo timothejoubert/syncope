@@ -27,7 +27,7 @@ useCanvas(useTemplateRef('canvas'), (canvas, pixelRatio) => {
             :class="$style.canvas"
             aria-hidden="true"
         />
-        {{ label }}
+        <span :class="$style.label">{{ label }}</span>
     </button>
 </template>
 
@@ -41,7 +41,6 @@ useCanvas(useTemplateRef('canvas'), (canvas, pixelRatio) => {
     gap: 0.35rem;
     grid-template-columns: minmax(0, 1fr);
     line-height: 1.2;
-    overflow-wrap: anywhere;
     text-align: left;
 
     &[aria-current] {
@@ -52,6 +51,13 @@ useCanvas(useTemplateRef('canvas'), (canvas, pixelRatio) => {
 }
 
 .canvas {
-    aspect-ratio: 4 / 3;
+    aspect-ratio: 5 / 2;
+}
+
+.label {
+    overflow: hidden;
+    padding-bottom: 0.2em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 </style>

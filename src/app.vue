@@ -3,18 +3,15 @@ import { ref, useTemplateRef, watch } from 'vue'
 import { useFullscreen, useWakeLock } from '@vueuse/core'
 import { useMicrophone } from '~/composables/use-microphone'
 import { usePlayback } from '~/composables/use-playback'
-import { usePresets } from '~/composables/use-presets'
 import { useSession } from '~/composables/use-session'
 import { useShortcuts } from '~/composables/use-shortcuts'
 import VGraph from '~/components/VGraph.vue'
 import VPresets from '~/components/VPresets.vue'
-import VSavePreset from '~/components/VSavePreset.vue'
 import VSlider from '~/components/VSlider.vue'
 import VStage from '~/components/VStage.vue'
 
 const { session, undo, canUndo, shuffle } = useSession()
 const { isPlaying } = usePlayback()
-const { canSave } = usePresets()
 const { capture, isStarting, error, start, stop } = useMicrophone()
 
 const isGraphShown = ref(true)
@@ -44,65 +41,81 @@ useShortcuts({
             <h1 :class="$style.title">
                 Syncope
             </h1>
-            <button
-                type="button"
-                :class="$style.shuffle"
-                @click="shuffle"
+            <div
+                role="group"
+                aria-label="Image"
+                :class="$style.group"
             >
-                Hasard
-            </button>
-            <button
-                type="button"
-                :disabled="!canUndo"
-                @click="undo"
+                <button
+                    type="button"
+                    :class="$style.shuffle"
+                    @click="shuffle"
+                >
+                    Hasard
+                </button>
+                <button
+                    type="button"
+                    :disabled="!canUndo"
+                    @click="undo"
+                >
+                    Annuler
+                </button>
+                <button
+                    type="button"
+                    @click="isPlaying = !isPlaying"
+                >
+                    {{ isPlaying ? 'Figer' : 'Animer' }}
+                </button>
+            </div>
+            <div
+                role="group"
+                aria-label="Son"
+                :class="$style.group"
             >
-                Annuler
-            </button>
-            <button
-                type="button"
-                @click="isPlaying = !isPlaying"
+                <button
+                    type="button"
+                    :aria-pressed="!!capture"
+                    :disabled="isStarting"
+                    @click="capture ? stop() : start()"
+                >
+                    Micro
+                </button>
+                <VSlider
+                    v-model="session.reactivity"
+                    label="Réactivité"
+                    :class="$style.reactivity"
+                    :min="0"
+                    :max="1"
+                    :step="0.05"
+                />
+                <p
+                    role="status"
+                    :class="$style.note"
+                >
+                    {{ error }}
+                </p>
+            </div>
+            <div
+                role="group"
+                aria-label="Affichage"
+                :class="$style.group"
             >
-                {{ isPlaying ? 'Figer' : 'Animer' }}
-            </button>
-            <button
-                type="button"
-                :aria-pressed="!!capture"
-                :disabled="isStarting"
-                @click="capture ? stop() : start()"
-            >
-                Micro
-            </button>
-            <VSavePreset v-if="canSave" />
-            <VSlider
-                v-model="session.reactivity"
-                label="Réactivité au son"
-                :class="$style.reactivity"
-                :min="0"
-                :max="1"
-                :step="0.05"
-            />
-            <p
-                role="status"
-                :class="$style.note"
-            >
-                {{ error }}
-            </p>
-            <button
-                type="button"
-                aria-keyshortcuts="G"
-                :class="$style.end"
-                @click="isGraphShown = !isGraphShown"
-            >
-                {{ isGraphShown ? 'Masquer' : 'Afficher' }} l’interface (G)
-            </button>
-            <button
-                v-if="canGoFullscreen"
-                type="button"
-                aria-keyshortcuts="F"
-                @click="toggleFullscreen"
-            >
-                Plein écran (F)
-            </button>
+                <button
+                    type="button"
+                    aria-keyshortcuts="G"
+                    @click="isGraphShown = !isGraphShown"
+                >
+                    {{ isGraphShown ? 'Masquer' : 'Afficher' }} l’interface (G)
+                </button>
+                <button
+                    v-if="canGoFullscreen"
+                    type="button"
+                    aria-keyshortcuts="F"
+                    @click="toggleFullscreen"
+                >
+                    Plein écran (F)
+                </button>
+            </div>
         </div>
         <VPresets
             v-show="isGraphShown"
@@ -145,7 +158,27 @@ useShortcuts({
     display: flex;
     flex-wrap: wrap;
     align-items: center;
+    gap: 0.6rem 0;
+}
+
+.group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     gap: 0.6rem;
+
+    + .group {
+        padding-left: 1.25rem;
+        border-left: 1px solid $color-line;
+        margin-left: 1.25rem;
+    }
+
+    // Apart, on the right.
+    &:last-child {
+        padding-left: 0;
+        border-left: 0;
+        margin-left: auto;
+    }
 
     > button[aria-pressed='true'] {
         background: $color-text;
@@ -158,7 +191,7 @@ useShortcuts({
 }
 
 .title {
-    margin-right: 0.75rem;
+    margin-right: 1.25rem;
     font-family: 'Anybody Variable', 'Arial Black', sans-serif;
     font-size: 1.5rem;
     font-stretch: 130%;
@@ -166,7 +199,7 @@ useShortcuts({
     line-height: 1;
 }
 
-.bar > .shuffle {
+.group > .shuffle {
     background: $color-text;
     color: $color-ground;
     font-weight: 600;
@@ -178,10 +211,6 @@ useShortcuts({
     > input {
         height: 1.5rem;
     }
-}
-
-.end {
-    margin-left: auto;
 }
 
 .graph {

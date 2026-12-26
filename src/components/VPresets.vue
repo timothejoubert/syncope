@@ -1,14 +1,21 @@
 <script setup lang="ts">
-import { useTemplateRef } from 'vue'
+import { useTemplateRef, watch } from 'vue'
 import { usePresets } from '~/composables/use-presets'
 import { useSession } from '~/composables/use-session'
 import { atRest } from '~/utils/modulate'
 import VPresetButton from '~/components/VPresetButton.vue'
 import VPresetMenu from '~/components/VPresetMenu.vue'
+import VSavePreset from '~/components/VSavePreset.vue'
 
 const { session, load } = useSession()
-const { presets, status, canSave } = usePresets()
+const { presets, status, isModified, canSave } = usePresets()
 const menu = useTemplateRef('menu')
+const list = useTemplateRef('list')
+
+// The row scrolls: a preset just opened, saved or renamed comes into view.
+watch(() => session.value.label, () => {
+    list.value?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+}, { flush: 'post' })
 
 function openBelow(label: string, { currentTarget }: Event) {
     const { left, bottom } = (currentTarget as HTMLElement).getBoundingClientRect()
@@ -21,7 +28,17 @@ function openBelow(label: string, { currentTarget }: Event) {
         aria-label="Presets"
         :class="$style.root"
     >
-        <ul :class="$style.list">
+        <div :class="$style.current">
+            <p>
+                <span :class="$style.name">{{ isModified === undefined ? 'Sans preset' : session.label }}</span>
+                <span :class="$style.state">{{ isModified ? 'modifié' : isModified === undefined ? 'non enregistré' : 'à jour' }}</span>
+            </p>
+            <VSavePreset v-if="canSave" />
+        </div>
+        <ul
+            ref="list"
+            :class="$style.list"
+        >
             <li
                 v-for="preset in presets"
                 :key="preset.label"
@@ -31,6 +48,7 @@ function openBelow(label: string, { currentTarget }: Event) {
                 <VPresetButton
                     :class="$style.preset"
                     :label="preset.label"
+                    :title="preset.label"
                     :settings="atRest(preset)"
                     :aria-current="preset.label === session.label || undefined"
                     @click="load(preset)"
@@ -64,7 +82,40 @@ function openBelow(label: string, { currentTarget }: Event) {
 <style lang="scss" module>
 .root {
     display: grid;
-    gap: 0.6rem;
+    align-items: center;
+    gap: 0.4rem 1.25rem;
+    grid-template-columns: auto minmax(0, 1fr);
+
+    @media (width < 48rem) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.current {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+
+    > p {
+        width: 9rem;
+    }
+}
+
+.name,
+.state {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.name {
+    font-weight: 600;
+}
+
+.state {
+    color: $color-muted;
+    font-size: 0.8125rem;
 }
 
 .list {
@@ -74,7 +125,7 @@ function openBelow(label: string, { currentTarget }: Event) {
     // Room for the focus outline, which scrolling would clip.
     margin: -0.4rem;
     gap: 0.6rem;
-    grid-auto-columns: 5.75rem;
+    grid-auto-columns: 7rem;
     grid-auto-flow: column;
     overflow-x: auto;
 }
@@ -101,6 +152,7 @@ function openBelow(label: string, { currentTarget }: Event) {
 
 .status {
     color: $color-muted;
+    grid-column: 1 / -1;
 
     &:empty {
         display: none;
