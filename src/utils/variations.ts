@@ -1,7 +1,7 @@
 import { isSamePalette, PALETTES, type Palette } from '~/constants/palettes'
 import { CHOICE_KEYS, CHOICES, keysOf, type ChoiceKey, type Settings } from '~/constants/settings'
 
-/** Options that a random draw may pick, or `null` when the choice is fixed. */
+/** Options that the sources of a choice go through, or `null` without a source. */
 export type Variations
     = { [K in ChoiceKey]: Settings[K][] | null }
         & { palette: Palette[] | null }

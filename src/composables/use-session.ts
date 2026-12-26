@@ -39,7 +39,7 @@ export const useSession = createGlobalState(() => {
 
     function shuffle() {
         remember()
-        session.value.settings = randomSettings(session.value.settings, session.value.variations)
+        session.value.settings = randomSettings(session.value)
     }
 
     return {

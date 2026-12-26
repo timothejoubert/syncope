@@ -1,26 +1,39 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_SETTINGS } from '~/constants/settings'
-import { parseSession } from '~/utils/parse-session'
+import { CHOICE_KEYS, DEFAULT_SETTINGS, RANGE_KEYS } from '~/constants/settings'
+import { parseGraph } from '~/utils/parse-graph'
 import { randomSettings } from '~/utils/random-settings'
-import { openVariations, type Variations } from '~/utils/variations'
 
-const fixed: Variations = { shape: null, grid: null, field: null, effect: null, palette: null }
+// Version 5: older sessions come with sound already linked.
+const all = parseGraph({ version: 5, settings: { ...DEFAULT_SETTINGS, dither: 1, glitch: 1, flash: 1 } })
 
 describe('randomSettings', () => {
     it('only draws valid settings', () => {
         for (let i = 0; i < 200; i++) {
-            const settings = randomSettings(DEFAULT_SETTINGS, openVariations())
-            expect(parseSession({ settings }).settings).toEqual(settings)
+            const settings = randomSettings(all)
+            expect(parseGraph({ settings }).settings).toEqual(settings)
         }
     })
 
-    it('changes only the seed when everything is fixed', () => {
-        expect(randomSettings(DEFAULT_SETTINGS, fixed, () => 0.5)).toEqual({ ...DEFAULT_SETTINGS, seed: 10 })
+    it('draws every setting', () => {
+        const draws = Array.from({ length: 100 }, () => randomSettings(all))
+        for (const key of [...CHOICE_KEYS, ...RANGE_KEYS, 'palette', 'seed'] as const) expect(new Set(draws.map(settings => settings[key])).size).toBeGreaterThan(1)
     })
 
-    it.each([0, 0.4, 0.999999])('picks among the allowed options (%d)', (value) => {
-        const settings = randomSettings(DEFAULT_SETTINGS, { ...fixed, shape: ['arc', 'band'] }, () => value)
+    it('leaves linked values and absent effects alone', () => {
+        const graph = parseGraph({
+            version: 5,
+            settings: { ...DEFAULT_SETTINGS, glitch: 0 },
+            sources: [{ id: 'a', type: 'random', seconds: 5, path: 0 }],
+            inputs: { density: { limits: [10, 30], parts: [{ source: 'a', weight: 1, isInverted: false }] } },
+        })
+        const settings = randomSettings(graph, () => 0.999999)
+        expect(settings.density).toBe(DEFAULT_SETTINGS.density)
+        expect(settings.glitch).toBe(0)
+        expect(settings.grain).toBe(1)
+    })
+
+    it.each([0, 0.4, 0.999999])('draws a linked choice among its options (%d)', (value) => {
+        const settings = randomSettings({ ...all, variations: { ...all.variations, shape: ['arc', 'band'] } }, () => value)
         expect(['arc', 'band']).toContain(settings.shape)
-        expect(settings.grid).toBe(DEFAULT_SETTINGS.grid)
     })
 })

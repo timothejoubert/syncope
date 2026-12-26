@@ -87,13 +87,6 @@ export const useGraph = createGlobalState(() => {
         plug(cable)
     }
 
-    /** Without a source, a varied choice only changes with the shuffle button. */
-    function vary(key: LinkKey, isVaried: boolean) {
-        remember()
-        if (isVaried) allow(key)
-        else session.value.variations[key] = null
-    }
-
     /** Removes nodes by id, with their cables, and other cables. */
     function remove(nodes: string[], cables: Cable[] = []) {
         const { settings, sources, effects, positions } = session.value
@@ -113,5 +106,5 @@ export const useGraph = createGlobalState(() => {
         for (const id of nodes) if (!session.value.effects.includes(id as EffectKey)) Reflect.deleteProperty(positions, id)
     }
 
-    return { addSource, addEffect, sourcesOf, link, vary, remove }
+    return { addSource, addEffect, sourcesOf, link, remove }
 })

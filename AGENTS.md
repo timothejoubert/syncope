@@ -43,8 +43,8 @@ Cible Baseline : *Widely available*, avec WebGL2.
   README). `realtime-bpm-analyzer` ne sert qu'à contrôler le tempo.
 - `src/composables/use-playback.ts` : l'horloge. Publie une `frame` que la
   scène, les graphiques et les jauges dessinent.
-- `presets/*.json` : un preset par fichier : image, options du
-  hasard, palettes, mouvements, réactivité. En développement, « Enregistrer » y écrit
+- `presets/*.json` : un preset par fichier : image, options
+  des choix reliés, palettes, mouvements, réactivité. En développement, « Enregistrer » y écrit
   (`vite/presets.ts`) ; en production, la liste est en lecture seule. Supprimer
   un preset = supprimer son fichier.
 - `src/utils/modulate.ts` : calcule ce qu'envoie chaque source, puis la valeur
@@ -53,8 +53,11 @@ Cible Baseline : *Widely available*, avec WebGL2.
 - `src/utils/track-choices.ts` : les choix et la palette ne suivent pas une valeur.
   Leur source les fait passer à une autre option permise : à chaque trajet, ou à
   chaque coup de son. L'option affichée n'est jamais écrite dans la session.
-- `src/utils/variations.ts` : les options que Hasard peut tirer pour les choix
-  et la palette. `null` = fixe.
+- `src/utils/random-settings.ts` : Hasard tire tous les réglages des effets
+  présents, sur toute leur étendue. Câbles, limites et options restent ; un
+  réglage relié suit sa source.
+- `src/utils/variations.ts` : les options que parcourt la source d'un choix ou
+  de la palette. `null` = sans source.
 - `src/utils/parse-session.ts` : relit un preset ou la session du navigateur en
   gardant ce qui est valide. Renommer une clé casse les presets enregistrés :
   convertir l'ancienne ici.

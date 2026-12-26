@@ -3,6 +3,7 @@ import { MOTION_KEYS, MOTION_RANGES, SECONDS, type Motions } from '~/constants/m
 import type { Settings } from '~/constants/settings'
 import { SIGNALS, type SignalKey } from '~/constants/signals'
 import { list, number, parseLimits, parseSession, record, type Session } from '~/utils/parse-session'
+import type { Variations } from '~/utils/variations'
 
 /** A preset whose movements are a graph: sources linked to the inputs of effects. */
 export interface GraphSession extends Omit<Session, 'version' | 'motions'> {
@@ -95,5 +96,7 @@ export function parseGraph(value: unknown): GraphSession {
     const { motions, ...session } = parseSession(value)
     const source = record(value)
     const graph = source.version === 5 ? parseStored(source, session) : fromMotions(session.settings, motions)
-    return { ...session, ...graph, version: 5 }
+    // Options only serve the sources that go through them.
+    const variations = Object.fromEntries(LINK_KEYS.map(key => [key, graph.links[key].length ? session.variations[key] : null])) as Variations
+    return { ...session, ...graph, variations, version: 5 }
 }

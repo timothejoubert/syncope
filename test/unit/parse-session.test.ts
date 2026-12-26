@@ -12,7 +12,7 @@ describe('parseSession', () => {
     it('keeps a valid session through JSON', () => {
         const session = parseSession({
             label: 'Essai',
-            settings: randomSettings(DEFAULT_SETTINGS, openVariations()),
+            settings: randomSettings(parseGraph({})),
             variations: { ...openVariations(), grid: null },
             palettes: [['#000000', '#123456', '#ffffff']],
             motions: {
