@@ -1,23 +1,21 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Handle, Position } from '@vue-flow/core'
 import { useGraph } from '~/composables/use-graph'
 import { usePlayback } from '~/composables/use-playback'
 import { useSession } from '~/composables/use-session'
 import { MODES, MOTION_RANGES, type MotionKey } from '~/constants/motions'
 import { formatValue } from '~/utils/format-value'
-import { sourceNames } from '~/utils/source-names'
 import VLimits from '~/components/VLimits.vue'
+import VSetting from '~/components/VSetting.vue'
 
 const props = defineProps<{ name: MotionKey }>()
 
 const { session } = useSession()
 const { frame } = usePlayback()
-const { link, remove } = useGraph()
+const { link, fix } = useGraph()
 
 const range = computed(() => MOTION_RANGES[props.name])
 const input = computed(() => session.value.inputs[props.name])
-const names = computed(() => sourceNames(session.value.sources))
 
 // The wave has no value of its own: without a source, it stops.
 const value = computed({
@@ -30,52 +28,24 @@ const live = computed(() => {
     if (!input.value) return value.value
     return props.name === 'wave' ? frame.value.pulse : frame.value.settings[props.name]
 })
-// Same as pulling a cable, for the keyboard.
-const source = computed({
-    get: () => input.value?.source ?? '',
-    set: next => next ? link(props.name, next) : remove([], [props.name]),
+const mode = computed({
+    get: () => input.value?.source ?? 'fixed',
+    set: next => next === 'fixed' ? fix(props.name) : link(props.name, next),
 })
 const captions = computed<[string, string]>(() => input.value?.isInverted ? ['source au maximum', 'source à zéro'] : ['source à zéro', 'source au maximum'])
 </script>
 
 <template>
-    <div
-        role="group"
-        :aria-label="range.label"
-        :class="$style.root"
+    <VSetting
+        v-model="mode"
+        :name="name"
+        :label="range.label"
+        :value="input || name !== 'wave' ? formatValue(live, range.step) : undefined"
+        :modes="{ fixed: name === 'wave' ? 'Arrêtée' : MODES.fixed }"
     >
-        <Handle
-            :id="name"
-            type="target"
-            :position="Position.Left"
-            :class="[$style.handle, input && 'v-handle-linked']"
-        />
-        <span>
-            {{ range.label }}
-            <span
-                v-if="input || name !== 'wave'"
-                :class="$style.value"
-            >{{ formatValue(live, range.step) }}</span>
-        </span>
-        <select
-            v-model="source"
-            :aria-label="`${range.label}, source`"
-        >
-            <option value="">
-                {{ name === 'wave' ? 'Arrêtée' : MODES.fixed }}
-            </option>
-            <option
-                v-for="{ id } in session.sources"
-                :key="id"
-                :value="id"
-            >
-                {{ names[id] }}
-            </option>
-        </select>
         <template v-if="input">
             <VLimits
                 v-model="input.limits"
-                :class="$style.control"
                 :label="range.label"
                 :captions="captions"
                 :min="range.min"
@@ -95,47 +65,22 @@ const captions = computed<[string, string]>(() => input.value?.isInverted ? ['so
             v-else-if="name !== 'wave'"
             v-model.number="value"
             type="range"
-            :class="$style.control"
             :aria-label="range.label"
             :min="range.min"
             :max="range.max"
             :step="range.step"
         >
-    </div>
+    </VSetting>
 </template>
 
 <style lang="scss" module>
-.root {
-    position: relative;
-    display: grid;
-    align-items: center;
-    gap: 0 0.75rem;
-    grid-template-columns: 1fr 9.5rem;
-}
-
-// Out of the node padding, so that it sits on the edge of the node, level with the name.
-.handle {
-    top: $control-height * 0.5;
-    left: -1rem;
-}
-
-.value {
-    color: $color-muted;
-    font-variant-numeric: tabular-nums;
-}
-
-.control {
-    grid-column: 1 / -1;
-}
-
 // Between the two limits, on the same line.
 .invert {
     display: flex;
+    width: fit-content;
     min-height: 1.75rem;
     align-items: center;
-    margin-top: -1.6rem;
+    margin: -1.6rem auto 0;
     gap: 0.5rem;
-    grid-column: 1 / -1;
-    justify-self: center;
 }
 </style>

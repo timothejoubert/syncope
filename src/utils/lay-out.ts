@@ -30,3 +30,20 @@ export function layOut(sources: Box[], effects: Box[]): Record<string, Position>
     }
     return positions
 }
+
+/** Moves down what a node now covers by growing, and what that covers in turn. Nodes already overlapping stay put. */
+export function makeRoom(boxes: (Box & Position)[], id: string, formerHeight: number): Record<string, Position> {
+    const moved: Record<string, Position> = {}
+    const grown = boxes.find(box => box.id === id)
+    if (!grown) return moved
+    const below = boxes.filter(box => box.id !== id && box.y >= grown.y + formerHeight).sort((a, b) => a.y - b.y)
+    const settled = [grown]
+    for (const box of below) {
+        const covering = settled.filter(({ x, y, width, height }) => x < box.x + box.width && box.x < x + width && box.y < y + height)
+        if (!covering.length) continue
+        const y = Math.max(...covering.map(({ y, height }) => y + height)) + GAP
+        moved[box.id] = { x: box.x, y }
+        settled.push({ ...box, y })
+    }
+    return moved
+}

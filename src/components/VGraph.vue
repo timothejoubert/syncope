@@ -6,9 +6,10 @@ import '@vue-flow/core/dist/style.css'
 import { useCollapsed } from '~/composables/use-collapsed'
 import { useGraph } from '~/composables/use-graph'
 import { useSession } from '~/composables/use-session'
-import { EFFECT_KEYS, EFFECTS, SOURCE_TYPES, type EffectKey } from '~/constants/graph'
-import { MOTION_KEYS, MOTION_RANGES, type MotionKey } from '~/constants/motions'
-import { layOut } from '~/utils/lay-out'
+import { EFFECT_KEYS, EFFECTS, isLinkKey, SOURCE_TYPES, targetsOf, type EffectKey, type TargetKey } from '~/constants/graph'
+import { MOTION_RANGES } from '~/constants/motions'
+import { CHOICES } from '~/constants/settings'
+import { layOut, makeRoom } from '~/utils/lay-out'
 import { sourceNames } from '~/utils/source-names'
 import VCable from '~/components/VCable.vue'
 import VEffectNode from '~/components/VEffectNode.vue'
@@ -16,7 +17,7 @@ import VSourceNode from '~/components/VSourceNode.vue'
 
 const { session } = useSession()
 const { addSource, addEffect, link, remove } = useGraph()
-const { dimensions, screenToFlowCoordinate, vueFlowRef, getNodes, getSelectedNodes, getSelectedEdges, addSelectedNodes, removeSelectedElements, fitView } = useVueFlow()
+const { dimensions, screenToFlowCoordinate, vueFlowRef, getNodes, getSelectedNodes, getSelectedEdges, addSelectedNodes, removeSelectedElements, updateNodeInternals, fitView } = useVueFlow()
 
 const collapsed = useCollapsed()
 const ORIGIN = { x: 0, y: 0 }
@@ -26,16 +27,25 @@ const nodes = computed(() => [
     ...session.value.effects.map(id => ({ id, type: 'effect', position: positionOf(id), dragHandle: '.v-node-handle' })),
 ])
 const names = computed(() => sourceNames(session.value.sources))
-const edges = computed(() => MOTION_KEYS.flatMap((key) => {
-    const input = session.value.inputs[key]
-    const target = session.value.effects.find(effect => EFFECTS[effect].inputs.includes(key))
-    return input && target ? [{ id: key, type: 'cable', source: input.source, target, targetHandle: key, updatable: collapsed.value.includes(target) ? false : 'target' as const, ariaLabel: `${names.value[input.source]} vers ${MOTION_RANGES[key].label}` }] : []
-}))
+const edges = computed(() => session.value.effects.flatMap(target => targetsOf(target).flatMap((key) => {
+    const source = isLinkKey(key) ? session.value.links[key] : session.value.inputs[key]?.source
+    if (!source) return []
+    const label = key === 'palette' ? 'Palette' : isLinkKey(key) ? CHOICES[key].label : MOTION_RANGES[key].label
+    return [{
+        id: key,
+        type: 'cable',
+        source,
+        target,
+        targetHandle: key,
+        updatable: collapsed.value.includes(target) ? false : 'target' as const,
+        ariaLabel: `${names.value[source]} vers ${label}`,
+    }]
+})))
 const sources = computed(() => Object.fromEntries(session.value.sources.map(source => [source.id, source])))
 const missing = computed(() => EFFECT_KEYS.filter(key => !session.value.effects.includes(key)))
 
 function connect({ source, targetHandle }: Connection, from?: string) {
-    if (targetHandle) link(targetHandle as MotionKey, source, from as MotionKey | undefined)
+    if (targetHandle) link(targetHandle as TargetKey, source, from as TargetKey | undefined)
 }
 
 // Pulling a cable out of an input and dropping it nowhere removes it.
@@ -45,12 +55,24 @@ function move(edge: string, connection: Connection) {
     connect(connection, edge)
 }
 function drop(edge: string) {
-    if (!isPlugged) remove([], [edge as MotionKey])
+    if (!isPlugged) remove([], [edge as TargetKey])
     isPlugged = true
 }
 
-function savePositions(changes: NodeChange[]) {
+const heights = new Map<string, number>()
+
+function pushBelow(id: string, height: number) {
+    const former = heights.get(id)
+    heights.set(id, height)
+    if (former === undefined || height <= former || !Object.keys(session.value.positions).length) return
+    const boxes = getNodes.value.map(({ id, position, dimensions }) => ({ id, ...position, ...dimensions }))
+    Object.assign(session.value.positions, makeRoom(boxes, id, former))
+}
+
+function saveChanges(changes: NodeChange[]) {
     for (const change of changes) {
+        if (change.type === 'dimensions' && change.dimensions) pushBelow(change.id, change.dimensions.height)
+        if (change.type === 'remove') heights.delete(change.id)
         if (change.type === 'position' && !change.dragging) {
             const node = getNodes.value.find(({ id }) => id === change.id)
             if (node) session.value.positions[node.id] = { x: Math.round(node.position.x), y: Math.round(node.position.y) }
@@ -95,12 +117,19 @@ const isMeasured = useNodesInitialized()
 watch([isMeasured, () => session.value.positions], async () => {
     // Vue Flow ignores a second change of its nodes within the same tick.
     await nextTick()
+    updateNodeInternals()
     if (isMeasured.value && !Object.keys(session.value.positions).length) tidy()
+}, { flush: 'post' })
+
+// Vue Flow only follows connectors when a node changes size, not when they swap places inside.
+watch(edges, async () => {
+    await nextTick()
+    updateNodeInternals()
 }, { flush: 'post' })
 
 onKeyStroke(['Backspace', 'Delete'], (event) => {
     if (event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement) return
-    remove(getSelectedNodes.value.map(({ id }) => id), getSelectedEdges.value.map(({ id }) => id as MotionKey))
+    remove(getSelectedNodes.value.map(({ id }) => id), getSelectedEdges.value.map(({ id }) => id as TargetKey))
 })
 </script>
 
@@ -122,7 +151,7 @@ onKeyStroke(['Backspace', 'Delete'], (event) => {
         @edge-update-start="isPlugged = false"
         @edge-update="move($event.edge.id, $event.connection)"
         @edge-update-end="drop($event.edge.id)"
-        @nodes-change="savePositions"
+        @nodes-change="saveChanges"
     >
         <template #node-source="{ id, selected }">
             <VSourceNode

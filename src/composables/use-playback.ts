@@ -6,6 +6,7 @@ import type { Settings } from '~/constants/settings'
 import { SIGNAL_KEYS, silence, type SignalLevels } from '~/constants/signals'
 import { HISTORY_LENGTH, type Frame } from '~/engine/create-renderer'
 import { follow, modulate, readSources, type Outputs, type Phases } from '~/utils/modulate'
+import { createChoiceTracker } from '~/utils/track-choices'
 import { follow as smooth } from '~/utils/track-signals'
 
 export interface LiveFrame extends Frame {
@@ -31,6 +32,7 @@ export const usePlayback = createGlobalState(() => {
     const rawHistory = new Float32Array(HISTORY_LENGTH)
     const levels = silence()
     const phases: Phases = {}
+    const choices = createChoiceTracker()
     let time = 0
     let soundMix = 0
     let pendingSteps = 0
@@ -44,7 +46,7 @@ export const usePlayback = createGlobalState(() => {
         const outputs = readSources(sources, levels, phases, settings.seed)
         const { wave } = inputs
         return {
-            settings: modulate(session.value, outputs),
+            settings: { ...modulate(session.value, outputs), ...choices.read(session.value) },
             outputs,
             levels: { ...levels },
             time,
@@ -81,6 +83,7 @@ export const usePlayback = createGlobalState(() => {
             rawHistory[0] = waveSource?.type === 'sound' && sound ? sound.raw[waveSource.signal] : 0
         }
 
+        choices.advance(session.value, readSources(sources, levels, phases, settings.seed), phases, seconds)
         const next = compose(sound)
         time += seconds * next.settings.speed
         frame.value = next

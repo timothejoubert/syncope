@@ -4,6 +4,7 @@ import { usePlayback } from '~/composables/use-playback'
 import { THRESHOLDS, type Source } from '~/constants/graph'
 import { SECONDS } from '~/constants/motions'
 import { SIGNALS } from '~/constants/signals'
+import { TRIGGER } from '~/utils/track-choices'
 import VLimits from '~/components/VLimits.vue'
 import VNode from '~/components/VNode.vue'
 
@@ -72,8 +73,8 @@ const { frame } = usePlayback()
         </label>
         <!-- eslint-enable vue/no-mutating-props -->
         <span
-            :class="$style.level"
-            :style="{ '--level': frame.outputs[source.id] ?? 0 }"
+            :class="[$style.level, source.type === 'sound' && $style['level--sound']]"
+            :style="{ '--level': frame.outputs[source.id] ?? 0, '--trigger': TRIGGER }"
         />
         <template #connectors>
             <Handle
@@ -96,6 +97,7 @@ const { frame } = usePlayback()
 }
 
 .level {
+    position: relative;
     height: 0.5rem;
     background: $color-surface;
 
@@ -107,5 +109,16 @@ const { frame } = usePlayback()
         transform: scaleX(var(--level));
         transform-origin: left;
     }
+}
+
+// Where a linked choice changes.
+.level--sound::after {
+    position: absolute;
+    top: -0.2rem;
+    bottom: -0.2rem;
+    left: calc(var(--trigger) * 100%);
+    width: 2px;
+    background: $color-muted;
+    content: '';
 }
 </style>

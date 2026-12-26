@@ -1,4 +1,4 @@
-import { EFFECT_KEYS, EFFECTS, openThresholds, THRESHOLDS, type EffectKey, type Input, type Inputs, type Position, type Source } from '~/constants/graph'
+import { EFFECT_KEYS, EFFECTS, LINK_KEYS, openThresholds, THRESHOLDS, type EffectKey, type Input, type Inputs, type Links, type Position, type Source } from '~/constants/graph'
 import { MOTION_KEYS, MOTION_RANGES, SECONDS, type Motions } from '~/constants/motions'
 import type { Settings } from '~/constants/settings'
 import { SIGNALS, type SignalKey } from '~/constants/signals'
@@ -9,13 +9,14 @@ export interface GraphSession extends Omit<Session, 'version' | 'motions'> {
     version: 5
     sources: Source[]
     inputs: Inputs
+    links: Links
     /** Effects placed on the graph. */
     effects: EffectKey[]
     /** By node id. Empty until the graph is laid out. */
     positions: Record<string, Position>
 }
 
-type Graph = Pick<GraphSession, 'sources' | 'inputs' | 'effects' | 'positions'>
+type Graph = Pick<GraphSession, 'sources' | 'inputs' | 'links' | 'effects' | 'positions'>
 
 /** Effects the image needs, plus the ones that show or are linked. */
 function usedEffects(settings: Settings, inputs: Inputs) {
@@ -36,8 +37,10 @@ function fromMotions(settings: Settings, motions: Motions): Graph {
         sources.set(source.id, source)
         return [key, { source: source.id, limits: motion.limits, isInverted: motion.mode === 'sound' && motion.isInverted }]
     })) as Inputs
-    return { sources: [...sources.values()], inputs, effects: usedEffects(settings, inputs), positions: {} }
+    return { sources: [...sources.values()], inputs, links: noLinks(), effects: usedEffects(settings, inputs), positions: {} }
 }
+
+const noLinks = () => Object.fromEntries(LINK_KEYS.map(key => [key, null])) as Links
 
 function parseSource(value: unknown): Source | null {
     const { id, type, signal, thresholds, seconds, path } = record(value)
@@ -56,7 +59,7 @@ function parseSource(value: unknown): Source | null {
     return null
 }
 
-function parseStored(source: Record<string, unknown>, settings: Settings): Graph {
+function parseStored(source: Record<string, unknown>, { settings, variations }: Pick<Session, 'settings' | 'variations'>): Graph {
     const sources = list(source.sources).map(parseSource).filter(entry => entry !== null)
     const stored = record(source.inputs)
     const inputs = Object.fromEntries(MOTION_KEYS.map((key) => {
@@ -65,6 +68,11 @@ function parseStored(source: Record<string, unknown>, settings: Settings): Graph
         const isLinked = limits && sources.some(({ id }) => id === input.source)
         return [key, isLinked ? { source: input.source, limits, isInverted: input.isInverted === true } : null]
     })) as Inputs
+    const linked = record(source.links)
+    const links = Object.fromEntries(LINK_KEYS.map((key) => {
+        const isLinked = variations[key] && sources.some(({ id }) => id === linked[key])
+        return [key, isLinked ? linked[key] : null]
+    })) as Links
     const used = usedEffects(settings, inputs)
     const positions = Object.entries(record(source.positions)).flatMap(([id, value]) => {
         const { x, y } = record(value)
@@ -73,6 +81,7 @@ function parseStored(source: Record<string, unknown>, settings: Settings): Graph
     return {
         sources,
         inputs,
+        links,
         effects: EFFECT_KEYS.filter(key => used.includes(key) || list(source.effects).includes(key)),
         positions: Object.fromEntries(positions),
     }
@@ -82,6 +91,6 @@ function parseStored(source: Record<string, unknown>, settings: Settings): Graph
 export function parseGraph(value: unknown): GraphSession {
     const { motions, ...session } = parseSession(value)
     const source = record(value)
-    const graph = source.version === 5 ? parseStored(source, session.settings) : fromMotions(session.settings, motions)
+    const graph = source.version === 5 ? parseStored(source, session) : fromMotions(session.settings, motions)
     return { ...session, ...graph, version: 5 }
 }

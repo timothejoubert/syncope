@@ -1,5 +1,5 @@
-import type { Limits, MotionKey } from '~/constants/motions'
-import { keysOf, RANGE_KEYS, RANGES, type ChoiceKey } from '~/constants/settings'
+import { MODES, type Limits, type MotionKey } from '~/constants/motions'
+import { CHOICE_KEYS, keysOf, RANGE_KEYS, RANGES, type ChoiceKey } from '~/constants/settings'
 import type { SignalKey } from '~/constants/signals'
 
 export const SOURCE_TYPES = { sound: 'Son', random: 'Aléatoire', alternate: 'Va-et-vient' }
@@ -29,9 +29,23 @@ export interface Input {
 /** `null` means not linked: the setting keeps its own value. */
 export type Inputs = Record<MotionKey, Input | null>
 
+/** Settings with a list of options: a source moves them from one to another. */
+export type LinkKey = ChoiceKey | 'palette'
+export const LINK_KEYS: LinkKey[] = [...CHOICE_KEYS, 'palette']
+
+/** Id of the source of each choice, or `null`. The allowed options are in `variations`. */
+export type Links = Record<LinkKey, string | null>
+
+/** Everything a cable can reach. */
+export type TargetKey = MotionKey | LinkKey
+export const isLinkKey = (key: TargetKey): key is LinkKey => (LINK_KEYS as TargetKey[]).includes(key)
+
+/** What a choice does without a source. */
+export const CHOICE_MODES = { fixed: MODES.fixed, shuffle: 'Bouton Hasard' }
+
 interface Effect {
     label: string
-    choices: ChoiceKey[]
+    choices: LinkKey[]
     inputs: MotionKey[]
     /** Value of its settings when added. Without it, the image needs the effect: it cannot be removed. */
     start?: number
@@ -41,7 +55,7 @@ const effect = (settings: Effect) => settings
 
 export const EFFECTS = {
     pattern: effect({ label: 'Motif', choices: ['shape', 'grid'], inputs: ['density', 'speed'] }),
-    color: effect({ label: 'Couleur', choices: [], inputs: ['gradient'] }),
+    color: effect({ label: 'Couleur', choices: ['palette'], inputs: ['gradient'] }),
     // The wave travels through the field: it shows nothing without a deformation.
     deformation: effect({ label: 'Déformation', choices: ['field', 'effect'], inputs: ['amount', 'wave'], start: RANGES.amount.initial }),
     grain: effect({ label: 'Grain', choices: [], inputs: ['grain'], start: RANGES.grain.initial }),
@@ -50,6 +64,7 @@ export const EFFECTS = {
     flash: effect({ label: 'Flash', choices: [], inputs: ['flash'], start: 0.3 }),
 }
 export type EffectKey = keyof typeof EFFECTS
+export const targetsOf = (key: EffectKey): TargetKey[] => [...EFFECTS[key].choices, ...EFFECTS[key].inputs]
 export const EFFECT_KEYS = keysOf(EFFECTS)
 
 /** Random sources made from a setting reuse its position as path, so new ones start after. */

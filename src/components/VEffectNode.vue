@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Handle, Position } from '@vue-flow/core'
-import { EFFECTS, type EffectKey } from '~/constants/graph'
+import { EFFECTS, targetsOf, type EffectKey } from '~/constants/graph'
 import VChoiceSetting from '~/components/VChoiceSetting.vue'
 import VInput from '~/components/VInput.vue'
 import VNode from '~/components/VNode.vue'
@@ -23,12 +23,16 @@ defineEmits<{ remove: [] }>()
         :is-removable="EFFECTS[name].start !== undefined"
         @remove="$emit('remove')"
     >
-        <VChoiceSetting
+        <template
             v-for="key in EFFECTS[name].choices"
             :key="key"
-            :name="key"
-        />
-        <VPaletteSetting v-if="name === 'color'" />
+        >
+            <VPaletteSetting v-if="key === 'palette'" />
+            <VChoiceSetting
+                v-else
+                :name="key"
+            />
+        </template>
         <VInput
             v-for="key in EFFECTS[name].inputs"
             :key="key"
@@ -38,7 +42,7 @@ defineEmits<{ remove: [] }>()
         <template #connectors="{ isCollapsed }">
             <template v-if="isCollapsed">
                 <Handle
-                    v-for="key in EFFECTS[name].inputs"
+                    v-for="key in targetsOf(name)"
                     :id="key"
                     :key="key"
                     type="target"

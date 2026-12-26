@@ -1,8 +1,9 @@
 import { createGlobalState } from '@vueuse/core'
 import { useCollapsed } from '~/composables/use-collapsed'
 import { useSession } from '~/composables/use-session'
-import { EFFECTS, FIRST_FREE_PATH, openThresholds, type EffectKey, type Position, type Source, type SourceType } from '~/constants/graph'
-import { reachFrom, SECONDS, type MotionKey } from '~/constants/motions'
+import { EFFECTS, FIRST_FREE_PATH, isLinkKey, LINK_KEYS, openThresholds, targetsOf, type EffectKey, type LinkKey, type Position, type Source, type SourceType, type TargetKey } from '~/constants/graph'
+import { MOTION_KEYS, reachFrom, SECONDS } from '~/constants/motions'
+import { openVariations, withPalette } from '~/utils/variations'
 
 /** Changes to the graph. Each one can be undone. */
 export const useGraph = createGlobalState(() => {
@@ -37,31 +38,64 @@ export const useGraph = createGlobalState(() => {
         return key
     }
 
-    /** Replaces the source already linked, and keeps the limits. `from` is the input that the cable leaves. */
-    function link(key: MotionKey, source: string, from?: MotionKey) {
-        const { inputs, settings } = session.value
-        if (key === from || inputs[key]?.source === source) return
+    function unlink(key: TargetKey) {
+        const { inputs, links, variations } = session.value
+        if (isLinkKey(key)) {
+            links[key] = null
+            variations[key] = null
+        }
+        else inputs[key] = null
+    }
+
+    /** Keeps the options already allowed, or allows them all. */
+    function allow(key: LinkKey) {
+        const { settings } = session.value
+        // Each choice has its own option type.
+        const variations = session.value.variations as Record<LinkKey, unknown[] | null>
+        const open = openVariations()
+        variations[key] ??= key === 'palette' ? withPalette(open.palette ?? [], settings.palette) : open[key]
+    }
+
+    /** Replaces the source already linked, and keeps the limits or options. `from` is the setting that the cable leaves. */
+    function link(key: TargetKey, source: string, from?: TargetKey) {
+        const { inputs, links, settings } = session.value
+        const current = isLinkKey(key) ? links[key] : inputs[key]?.source
+        if (key === from || current === source) return
         remember()
-        if (from) inputs[from] = null
+        if (from) unlink(from)
+        if (isLinkKey(key)) {
+            allow(key)
+            links[key] = source
+            return
+        }
         const reach = key === 'wave' ? reachFrom(key, 0, 1) : reachFrom(key, settings[key])
         inputs[key] = { ...inputs[key] ?? reach, source }
     }
 
-    /** Removes nodes by id, with their links, and links by the input they reach. */
-    function remove(nodes: string[], links: MotionKey[] = []) {
-        const { inputs, settings, sources, effects, positions } = session.value
-        const removed = effects.filter(key => nodes.includes(key) && EFFECTS[key].start !== undefined)
-        const keys = (Object.keys(inputs) as MotionKey[]).filter((key) => {
-            const input = inputs[key]
-            return input && (links.includes(key) || nodes.includes(input.source))
-        })
-        if (!removed.length && !keys.length && !sources.some(({ id }) => nodes.includes(id))) return
+    /** Without a source, the choice only changes with the shuffle button. */
+    function vary(key: LinkKey) {
         remember()
-        for (const key of keys) inputs[key] = null
-        for (const key of removed.flatMap(effect => EFFECTS[effect].inputs)) {
-            inputs[key] = null
-            if (key !== 'wave') settings[key] = 0
-        }
+        allow(key)
+        session.value.links[key] = null
+    }
+
+    function fix(key: TargetKey) {
+        remember()
+        unlink(key)
+    }
+
+    /** Removes nodes by id, with their links, and links by the setting they reach. */
+    function remove(nodes: string[], targets: TargetKey[] = []) {
+        const { inputs, links, settings, sources, effects, positions } = session.value
+        const removed = effects.filter(key => nodes.includes(key) && EFFECTS[key].start !== undefined)
+        const linked = [...MOTION_KEYS, ...LINK_KEYS].filter((key) => {
+            const source = isLinkKey(key) ? links[key] : inputs[key]?.source
+            return source && (targets.includes(key) || nodes.includes(source) || removed.some(effect => targetsOf(effect).includes(key)))
+        })
+        if (!removed.length && !linked.length && !sources.some(({ id }) => nodes.includes(id))) return
+        remember()
+        linked.forEach(unlink)
+        for (const key of removed.flatMap(effect => EFFECTS[effect].inputs)) if (key !== 'wave') settings[key] = 0
         session.value.sources = sources.filter(({ id }) => !nodes.includes(id))
         session.value.effects = effects.filter(key => !removed.includes(key))
         // A node added later may take the same id, and should open.
@@ -69,5 +103,5 @@ export const useGraph = createGlobalState(() => {
         for (const id of nodes) if (!session.value.effects.includes(id as EffectKey)) Reflect.deleteProperty(positions, id)
     }
 
-    return { addSource, addEffect, link, remove }
+    return { addSource, addEffect, link, vary, fix, remove }
 })

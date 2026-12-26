@@ -44,6 +44,9 @@ Cible Baseline : *Widely available*, avec WebGL2.
 - `src/utils/modulate.ts` : calcule ce qu'envoie chaque source, puis la valeur
   affichée. Un réglage relié ignore sa propre valeur ; le tirage dépend de la
   graine, donc un même preset redonne la même image.
+- `src/utils/track-choices.ts` : les choix et la palette ne suivent pas une valeur.
+  Leur source les fait passer à une autre option permise : à chaque trajet, ou à
+  chaque coup de son. L'option affichée n'est jamais écrite dans la session.
 - `src/utils/variations.ts` : les options que Hasard peut tirer pour les choix
   et la palette. `null` = fixe.
 - `src/utils/parse-session.ts` : relit un preset ou la session du navigateur en
