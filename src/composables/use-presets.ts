@@ -14,20 +14,26 @@ export const usePresets = createGlobalState(() => {
     const indexOf = (label: string) => presets.value.findIndex(preset => slugify(preset.label) === slugify(label))
     const isExisting = (label: string) => indexOf(label) >= 0
 
-    /** Resolves to whether the file was written. */
+    async function send(method: 'PUT' | 'DELETE', preset: object) {
+        const body = JSON.stringify(preset)
+        const response = await fetch('/__presets', { method, headers: { 'content-type': 'application/json' }, body }).catch(() => null)
+        if (!response?.ok) status.value = 'Rien n’a été changé : le serveur de développement ne répond pas.'
+        return !!response?.ok
+    }
+
+    function isNamed(label: string) {
+        if (slugify(label)) return true
+        status.value = 'Donne un nom au preset, avec au moins une lettre ou un chiffre.'
+        return false
+    }
+
+    // Each action below resolves to whether it was done.
+
     async function save(name: string) {
         const label = name.trim()
-        if (!slugify(label)) {
-            status.value = 'Donne un nom au preset, avec au moins une lettre ou un chiffre.'
-            return false
-        }
-        const body = JSON.stringify({ ...session.value, label })
-        const response = await fetch('/__presets', { method: 'PUT', headers: { 'content-type': 'application/json' }, body }).catch(() => null)
-        if (!response?.ok) {
-            status.value = 'Preset non enregistré : le serveur de développement ne répond pas.'
-            return false
-        }
-        const preset = parseGraph(JSON.parse(body))
+        if (!isNamed(label)) return false
+        const preset = parseGraph(JSON.parse(JSON.stringify({ ...session.value, label })))
+        if (!await send('PUT', preset)) return false
         const index = indexOf(label)
         if (index >= 0) presets.value[index] = preset
         else presets.value.push(preset)
@@ -36,5 +42,49 @@ export const usePresets = createGlobalState(() => {
         return true
     }
 
-    return { presets, status, isExisting, save, canSave: import.meta.env.DEV }
+    async function rename(former: string, name: string) {
+        const label = name.trim()
+        if (!isNamed(label)) return false
+        const index = indexOf(former)
+        const preset = presets.value[index]
+        if (!preset) return false
+        const isSameFile = slugify(label) === slugify(former)
+        if (!isSameFile && isExisting(label)) {
+            status.value = `« ${label} » existe déjà.`
+            return false
+        }
+        const renamed = { ...preset, label }
+        // Written before the old file goes, so a failure never loses the preset.
+        if (!await send('PUT', renamed)) return false
+        presets.value[index] = renamed
+        if (session.value.label === former) session.value.label = label
+        if (!isSameFile && !await send('DELETE', { label: former })) {
+            status.value = `« ${label} » enregistré, mais l’ancien fichier « ${former} » n’a pas pu être supprimé.`
+            return true
+        }
+        status.value = `« ${former} » renommé en « ${label} ».`
+        return true
+    }
+
+    async function duplicate(former: string) {
+        const index = indexOf(former)
+        const preset = presets.value[index]
+        if (!preset) return false
+        let label = `${former} copie`
+        for (let i = 2; isExisting(label); i++) label = `${former} copie ${i}`
+        const copy = parseGraph(JSON.parse(JSON.stringify({ ...preset, label })))
+        if (!await send('PUT', copy)) return false
+        presets.value.splice(index + 1, 0, copy)
+        status.value = `« ${label} » créé.`
+        return true
+    }
+
+    async function remove(label: string) {
+        if (!await send('DELETE', { label })) return false
+        presets.value.splice(indexOf(label), 1)
+        status.value = `« ${label} » supprimé.`
+        return true
+    }
+
+    return { presets, status, isExisting, save, rename, duplicate, remove, canSave: import.meta.env.DEV }
 })

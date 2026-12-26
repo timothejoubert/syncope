@@ -1,4 +1,4 @@
-import { readdir, readFile, writeFile } from 'node:fs/promises'
+import { readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import type { Connect, Plugin, ViteDevServer } from 'vite'
 import { slugify } from '../src/utils/slugify.ts'
@@ -17,7 +17,7 @@ async function readBody(request: Connect.IncomingMessage) {
 }
 
 /**
- * Reads the presets of a folder, and saves them there from the development server.
+ * Reads the presets of a folder, and saves or deletes them there from the development server.
  * A virtual module instead of `import.meta.glob`: saving must not reload the page, which would stop the microphone.
  */
 export function presets(directory: string): Plugin {
@@ -42,12 +42,14 @@ export function presets(directory: string): Plugin {
             })
             server.middlewares.use('/__presets', async (request, response) => {
                 // The JSON type makes browsers ask permission first, so another site cannot write here.
-                const isAllowed = request.method === 'PUT' && request.headers['content-type'] === 'application/json'
+                const isAllowed = ['PUT', 'DELETE'].includes(request.method ?? '') && request.headers['content-type'] === 'application/json'
                 try {
                     const preset = isAllowed && await readBody(request)
                     const slug = typeof preset?.label === 'string' && slugify(preset.label)
                     if (slug) {
-                        await writeFile(path.join(directory, `${slug}.json`), `${JSON.stringify(preset, null, 4)}\n`)
+                        const file = path.join(directory, `${slug}.json`)
+                        if (request.method === 'DELETE') await rm(file)
+                        else await writeFile(file, `${JSON.stringify(preset, null, 4)}\n`)
                         refresh(server)
                     }
                     response.statusCode = slug ? 204 : 400

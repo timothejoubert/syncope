@@ -1,11 +1,19 @@
 <script setup lang="ts">
+import { useTemplateRef } from 'vue'
 import { usePresets } from '~/composables/use-presets'
 import { useSession } from '~/composables/use-session'
 import { atRest } from '~/utils/modulate'
 import VPresetButton from '~/components/VPresetButton.vue'
+import VPresetMenu from '~/components/VPresetMenu.vue'
 
 const { session, load } = useSession()
-const { presets, status } = usePresets()
+const { presets, status, canSave } = usePresets()
+const menu = useTemplateRef('menu')
+
+function openBelow(label: string, { currentTarget }: Event) {
+    const { left, bottom } = (currentTarget as HTMLElement).getBoundingClientRect()
+    menu.value?.open(label, left, bottom)
+}
 </script>
 
 <template>
@@ -17,6 +25,8 @@ const { presets, status } = usePresets()
             <li
                 v-for="preset in presets"
                 :key="preset.label"
+                :class="$style.item"
+                @contextmenu="canSave && ($event.preventDefault(), menu?.open(preset.label, $event.clientX, $event.clientY))"
             >
                 <VPresetButton
                     :class="$style.preset"
@@ -25,6 +35,17 @@ const { presets, status } = usePresets()
                     :aria-current="preset.label === session.label || undefined"
                     @click="load(preset)"
                 />
+                <button
+                    v-if="canSave"
+                    type="button"
+                    :class="$style.more"
+                    aria-haspopup="dialog"
+                    :aria-label="`Actions pour ${preset.label}`"
+                    title="Actions (ou clic droit)"
+                    @click="openBelow(preset.label, $event)"
+                >
+                    ⋯
+                </button>
             </li>
         </ul>
         <p
@@ -33,6 +54,10 @@ const { presets, status } = usePresets()
         >
             {{ status }}
         </p>
+        <VPresetMenu
+            v-if="canSave"
+            ref="menu"
+        />
     </section>
 </template>
 
@@ -52,6 +77,21 @@ const { presets, status } = usePresets()
     grid-auto-columns: 5.75rem;
     grid-auto-flow: column;
     overflow-x: auto;
+}
+
+.item {
+    position: relative;
+}
+
+.more {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 1.75rem;
+    min-height: 1.75rem;
+    padding: 0;
+    border: 0;
+    line-height: 1;
 }
 
 .preset {
