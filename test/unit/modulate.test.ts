@@ -9,6 +9,13 @@ const read = (source: Source, { bass = 0, phase = 0, seed = 1 } = {}) =>
     readSources([source], { ...silence(), bass }, { [source.id]: phase }, seed)[source.id] ?? NaN
 
 describe('readSources', () => {
+    it('ignores sound under the low threshold and peaks at the high one', () => {
+        const send = (thresholds: [number, number], levels: number[]) => levels.map(bass => Number(read({ id: 'a', type: 'sound', signal: 'bass', thresholds }, { bass }).toFixed(5)))
+        expect(send([0, 1], [0, 0.3, 1])).toEqual([0, 0.3, 1])
+        expect(send([0.4, 0.8], [0.2, 0.4, 0.6, 0.8, 1])).toEqual([0, 0, 0.5, 1, 1])
+        expect(send([0.5, 0.5], [0.49, 0.5])).toEqual([0, 1])
+    })
+
     it('goes back and forth, one trip at a time', () => {
         const source: Source = { id: 'a', type: 'alternate', seconds: 8 }
         expect([0, 0.5, 1, 1.5, 2].map(phase => Number(read(source, { phase }).toFixed(5)))).toEqual([0, 0.5, 1, 0.5, 0])

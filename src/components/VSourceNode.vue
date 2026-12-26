@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { Handle, Position } from '@vue-flow/core'
 import { usePlayback } from '~/composables/use-playback'
-import type { Source } from '~/constants/graph'
+import { THRESHOLDS, type Source } from '~/constants/graph'
 import { SECONDS } from '~/constants/motions'
 import { SIGNALS } from '~/constants/signals'
+import VLimits from '~/components/VLimits.vue'
 import VNode from '~/components/VNode.vue'
 
 defineProps<{
@@ -27,19 +28,35 @@ const { frame } = usePlayback()
     >
         <!-- The source is the session's own object: its controls edit it in place. -->
         <!-- eslint-disable vue/no-mutating-props -->
-        <select
-            v-if="source.type === 'sound'"
-            v-model="source.signal"
-            aria-label="Signal"
-        >
-            <option
-                v-for="(signal, key) in SIGNALS"
-                :key="key"
-                :value="key"
+        <template v-if="source.type === 'sound'">
+            <select
+                v-model="source.signal"
+                aria-label="Signal"
             >
-                {{ signal.label }}
-            </option>
-        </select>
+                <option
+                    v-for="(signal, key) in SIGNALS"
+                    :key="key"
+                    :value="key"
+                >
+                    {{ signal.label }}
+                </option>
+            </select>
+            <div>
+                <VLimits
+                    v-model="source.thresholds"
+                    label="Seuils"
+                    :captions="['minimum', 'maximum']"
+                    v-bind="THRESHOLDS"
+                    :live="frame.levels[source.signal]"
+                />
+                <p
+                    :class="$style.caption"
+                    aria-hidden="true"
+                >
+                    Seuils
+                </p>
+            </div>
+        </template>
         <label
             v-else
             :class="$style.seconds"
@@ -72,6 +89,12 @@ const { frame } = usePlayback()
 
 .seconds {
     font-variant-numeric: tabular-nums;
+}
+
+// Between the two values, on the same line.
+.caption {
+    margin-top: -1.3rem;
+    text-align: center;
 }
 
 .level {

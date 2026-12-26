@@ -1,6 +1,6 @@
 import { createGlobalState } from '@vueuse/core'
 import { useSession } from '~/composables/use-session'
-import { EFFECTS, FIRST_FREE_PATH, type EffectKey, type Position, type Source, type SourceType } from '~/constants/graph'
+import { EFFECTS, FIRST_FREE_PATH, openThresholds, type EffectKey, type Position, type Source, type SourceType } from '~/constants/graph'
 import { reachFrom, SECONDS, type MotionKey } from '~/constants/motions'
 
 /** Changes to the graph. Each one can be undone. */
@@ -12,7 +12,7 @@ export const useGraph = createGlobalState(() => {
         let index = 1
         while (sources.some(({ id }) => id === `${type}-new-${index}`)) index++
         const id = `${type}-new-${index}`
-        if (type === 'sound') return { id, type, signal: 'bass' }
+        if (type === 'sound') return { id, type, signal: 'bass', thresholds: openThresholds() }
         if (type === 'alternate') return { id, type, seconds: SECONDS.initial }
         const paths = sources.map(source => source.type === 'random' ? source.path + 1 : 0)
         return { id, type, seconds: SECONDS.initial, path: Math.max(FIRST_FREE_PATH, ...paths) }

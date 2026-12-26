@@ -1,4 +1,4 @@
-import { EFFECT_KEYS, EFFECTS, type EffectKey, type Input, type Inputs, type Position, type Source } from '~/constants/graph'
+import { EFFECT_KEYS, EFFECTS, openThresholds, THRESHOLDS, type EffectKey, type Input, type Inputs, type Position, type Source } from '~/constants/graph'
 import { MOTION_KEYS, MOTION_RANGES, SECONDS, type Motions } from '~/constants/motions'
 import type { Settings } from '~/constants/settings'
 import { SIGNALS, type SignalKey } from '~/constants/signals'
@@ -30,7 +30,7 @@ function fromMotions(settings: Settings, motions: Motions): Graph {
         const motion = motions[key]
         if (!motion) return [key, null]
         let source: Source
-        if (motion.mode === 'sound') source = { id: motion.signal, type: 'sound', signal: motion.signal }
+        if (motion.mode === 'sound') source = { id: motion.signal, type: 'sound', signal: motion.signal, thresholds: openThresholds() }
         else if (motion.mode === 'alternate') source = { id: `alternate-${motion.seconds}`, type: 'alternate', seconds: motion.seconds }
         else source = { id: `random-${key}`, type: 'random', seconds: motion.seconds, path: MOTION_KEYS.indexOf(key) }
         sources.set(source.id, source)
@@ -40,9 +40,16 @@ function fromMotions(settings: Settings, motions: Motions): Graph {
 }
 
 function parseSource(value: unknown): Source | null {
-    const { id, type, signal, seconds, path } = record(value)
+    const { id, type, signal, thresholds, seconds, path } = record(value)
     if (typeof id !== 'string') return null
-    if (type === 'sound') return { id, type, signal: typeof signal === 'string' && Object.hasOwn(SIGNALS, signal) ? signal as SignalKey : 'bass' }
+    if (type === 'sound') {
+        return {
+            id,
+            type,
+            signal: typeof signal === 'string' && Object.hasOwn(SIGNALS, signal) ? signal as SignalKey : 'bass',
+            thresholds: parseLimits(thresholds, THRESHOLDS) ?? openThresholds(),
+        }
+    }
     const duration = number(seconds, SECONDS.min, SECONDS.max, SECONDS.initial)
     if (type === 'alternate') return { id, type, seconds: duration }
     if (type === 'random') return { id, type, seconds: duration, path: number(path, 0, Number.MAX_SAFE_INTEGER, 0) }

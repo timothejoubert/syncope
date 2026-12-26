@@ -3,7 +3,7 @@ import { createGlobalState, usePreferredReducedMotion, useRafFn } from '@vueuse/
 import { useMicrophone } from '~/composables/use-microphone'
 import { useSession } from '~/composables/use-session'
 import type { Settings } from '~/constants/settings'
-import { SIGNAL_KEYS, silence } from '~/constants/signals'
+import { SIGNAL_KEYS, silence, type SignalLevels } from '~/constants/signals'
 import { HISTORY_LENGTH, type Frame } from '~/engine/create-renderer'
 import { follow, modulate, readSources, type Outputs, type Phases } from '~/utils/modulate'
 import { follow as smooth } from '~/utils/track-signals'
@@ -11,6 +11,8 @@ import { follow as smooth } from '~/utils/track-signals'
 export interface LiveFrame extends Frame {
     settings: Settings
     outputs: Outputs
+    /** Signals before the thresholds of each source. */
+    levels: SignalLevels
     /** Level sent to the wave, from 0 to 1. */
     pulse: number
     /** Wave signal before treatment, newest first. */
@@ -44,6 +46,7 @@ export const usePlayback = createGlobalState(() => {
         return {
             settings: modulate(session.value, outputs),
             outputs,
+            levels: { ...levels },
             time,
             wave: wave ? presenceOf(wave.source) * wave.limits[1] : 0,
             pulse: wave ? presenceOf(wave.source) * follow(wave, outputs) : 0,

@@ -2,7 +2,7 @@ import type { Position } from '~/constants/graph'
 
 interface Box { id: string, width: number, height: number }
 
-const GAP = 32
+const GAP = 24
 /** Room for the cables. */
 const CABLES = 96
 

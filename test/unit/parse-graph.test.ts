@@ -4,6 +4,11 @@ import { parseGraph } from '~/utils/parse-graph'
 const sound = { mode: 'sound', signal: 'bass', limits: [0, 1], isInverted: true }
 
 describe('parseGraph', () => {
+    it('keeps thresholds, and opens them for graphs saved before they existed', () => {
+        const { sources } = parseGraph({ version: 5, sources: [{ id: 'a', type: 'sound', signal: 'mid', thresholds: [0.4, 0.8] }, { id: 'b', type: 'sound', signal: 'mid' }] })
+        expect(sources.map(source => source.type === 'sound' && source.thresholds)).toEqual([[0.4, 0.8], [0, 1]])
+    })
+
     it('turns the motions of an older preset into shared sources', () => {
         const { sources, inputs, effects } = parseGraph({
             version: 4,
@@ -12,7 +17,7 @@ describe('parseGraph', () => {
         })
         expect(sources).toEqual([
             { id: 'random-density', type: 'random', seconds: 5, path: 0 },
-            { id: 'bass', type: 'sound', signal: 'bass' },
+            { id: 'bass', type: 'sound', signal: 'bass', thresholds: [0, 1] },
         ])
         expect(inputs.amount).toEqual({ source: 'bass', limits: [0, 1], isInverted: true })
         expect(inputs.dither?.source).toBe('bass')

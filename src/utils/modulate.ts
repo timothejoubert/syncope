@@ -1,6 +1,8 @@
 import type { Input, Source } from '~/constants/graph'
+import type { Limits } from '~/constants/motions'
 import { RANGE_KEYS, type Settings } from '~/constants/settings'
 import { silence, type SignalLevels } from '~/constants/signals'
+import { clamp } from '~/utils/clamp'
 import type { GraphSession } from '~/utils/parse-graph'
 
 /** Trips made so far by each timed source. */
@@ -14,8 +16,14 @@ function draw(seed: number, index: number) {
     return value - Math.floor(value)
 }
 
+function gate(level: number, [low, high]: Limits) {
+    // Equal thresholds make a switch.
+    if (low === high) return level >= high ? 1 : 0
+    return clamp((level - low) / (high - low), 0, 1)
+}
+
 function outputOf(source: Source, levels: SignalLevels, phase: number, seed: number) {
-    if (source.type === 'sound') return levels[source.signal]
+    if (source.type === 'sound') return gate(levels[source.signal], source.thresholds)
     if (source.type === 'alternate') return (1 - Math.cos(phase * Math.PI)) / 2
     const path = seed + source.path * 5.3
     const trip = Math.floor(phase)

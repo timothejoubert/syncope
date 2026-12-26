@@ -8,11 +8,15 @@ export const SOURCE_TYPE_KEYS = keysOf(SOURCE_TYPES)
 
 /** Sends one value from 0 to 1 to every input it is linked to. */
 export type Source = { id: string } & (
-    | { type: 'sound', signal: SignalKey }
+    /** Sends 0 up to the low threshold, 1 from the high one. */
+    | { type: 'sound', signal: SignalKey, thresholds: Limits }
     | { type: 'alternate', seconds: number }
     /** `path` tells random sources apart: two of them never draw the same values. */
     | { type: 'random', seconds: number, path: number }
 )
+
+export const THRESHOLDS = { min: 0, max: 1, step: 0.01 }
+export const openThresholds = (): Limits => [THRESHOLDS.min, THRESHOLDS.max]
 
 export interface Input {
     /** Id of the source it is linked to. */
