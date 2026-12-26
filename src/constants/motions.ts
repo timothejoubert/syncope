@@ -26,7 +26,7 @@ export type Motion = SoundMotion | TimedMotion
 /** What can move. `wave` is the pulse that travels outwards from the centre of the image: only sound drives it. */
 export const MOTION_RANGES = {
     ...RANGES,
-    wave: { label: 'Onde du centre', min: 0, max: 1, step: 0.05 },
+    wave: { label: 'Onde', min: 0, max: 1, step: 0.05 },
 }
 export type MotionKey = keyof typeof MOTION_RANGES
 export const MOTION_KEYS = keysOf(MOTION_RANGES)

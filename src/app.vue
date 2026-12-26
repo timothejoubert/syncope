@@ -56,7 +56,7 @@ useShortcuts({
                 :disabled="!canUndo"
                 @click="undo"
             >
-                Précédent
+                Annuler
             </button>
             <button
                 type="button"
@@ -93,7 +93,7 @@ useShortcuts({
                 :class="$style.end"
                 @click="isGraphShown = !isGraphShown"
             >
-                {{ isGraphShown ? 'Masquer' : 'Afficher' }} les nodes (G)
+                {{ isGraphShown ? 'Masquer' : 'Afficher' }} l’interface (G)
             </button>
             <button
                 v-if="canGoFullscreen"

@@ -10,15 +10,15 @@ export const CHOICES = {
         options: { taper: 'Triangle effilé', line: 'Trait', circle: 'Cercle', arc: 'Quart d’arc', band: 'Bande' },
     },
     grid: {
-        label: 'Trame',
+        label: 'Disposition',
         options: { columns: 'Colonnes', square: 'Grille', staggered: 'Quinconce', rings: 'Concentrique' },
     },
     field: {
-        label: 'Champ',
-        options: { waves: 'Ondes', noise: 'Bruit', radial: 'Radial' },
+        label: 'Zones',
+        options: { waves: 'Ondes', noise: 'Nuages', radial: 'Cercles' },
     },
     effect: {
-        label: 'Effet',
+        label: 'Action',
         options: { shift: 'Décalage', length: 'Longueur', thickness: 'Épaisseur', rotation: 'Rotation', vanish: 'Disparition' },
     },
 } as const
@@ -37,7 +37,7 @@ const range = (settings: Range) => settings
 
 export const RANGES = {
     density: range({ label: 'Densité', group: 'pattern', min: 6, max: 60, step: 1, initial: 26 }),
-    amount: range({ label: 'Force du champ', group: 'pattern', min: 0, max: 1, step: 0.01, initial: 0.7 }),
+    amount: range({ label: 'Force', group: 'pattern', min: 0, max: 1, step: 0.01, initial: 0.7 }),
     gradient: range({ label: 'Dégradé', group: 'matter', min: 0, max: 1, step: 0.01, initial: 0.85 }),
     grain: range({ label: 'Grain', group: 'matter', min: 0, max: 1, step: 0.01, initial: 0.55 }),
     dither: range({ label: 'Tramage', group: 'matter', min: 0, max: 1, step: 0.01, initial: 0 }),

@@ -74,7 +74,7 @@ const trigger = computed(() => {
             v-else
             :class="$style.seconds"
         >
-            Trajet : {{ source.seconds.toLocaleString('fr') }} s
+            Durée : {{ source.seconds.toLocaleString('fr') }} s
             <input
                 v-model.number="source.seconds"
                 type="range"
