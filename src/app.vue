@@ -3,15 +3,18 @@ import { ref, useTemplateRef, watch } from 'vue'
 import { useFullscreen, useWakeLock } from '@vueuse/core'
 import { useMicrophone } from '~/composables/use-microphone'
 import { usePlayback } from '~/composables/use-playback'
+import { usePresets } from '~/composables/use-presets'
 import { useSession } from '~/composables/use-session'
 import { useShortcuts } from '~/composables/use-shortcuts'
 import VGraph from '~/components/VGraph.vue'
 import VPresets from '~/components/VPresets.vue'
+import VSavePreset from '~/components/VSavePreset.vue'
 import VSlider from '~/components/VSlider.vue'
 import VStage from '~/components/VStage.vue'
 
 const { session, undo, canUndo, shuffle } = useSession()
 const { isPlaying } = usePlayback()
+const { canSave } = usePresets()
 const { capture, isStarting, error, start, stop } = useMicrophone()
 
 const isGraphShown = ref(true)
@@ -69,6 +72,7 @@ useShortcuts({
             >
                 Micro
             </button>
+            <VSavePreset v-if="canSave" />
             <VSlider
                 v-model="session.reactivity"
                 label="Réactivité au son"
