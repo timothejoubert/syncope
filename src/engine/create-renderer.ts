@@ -10,9 +10,11 @@ export interface Frame {
     wave: number
     /** Recent levels of the wave signal, newest first. */
     history: Float32Array
+    /** Distance of the second level from the centre, in cells: see `travel-wave.ts`. */
+    offset: number
 }
 
-export const STILL: Frame = { time: 0, wave: 0, history: new Float32Array(HISTORY_LENGTH) }
+export const STILL: Frame = { time: 0, wave: 0, history: new Float32Array(HISTORY_LENGTH), offset: 0 }
 
 const VERTEX = `#version 300 es
 in vec2 pos;
@@ -66,7 +68,7 @@ export function createRenderer() {
 
     return {
         /** `pixelRatio` is the number of canvas pixels per CSS pixel: grain and dots keep their size. */
-        paint(canvas: HTMLCanvasElement, settings: Settings, { time, wave, history }: Frame, pixelRatio: number) {
+        paint(canvas: HTMLCanvasElement, settings: Settings, { time, wave, history, offset }: Frame, pixelRatio: number) {
             const { width, height } = canvas
             if (!width || !height || gl.isContextLost()) return
             if (buffer.width !== width || buffer.height !== height) Object.assign(buffer, { width, height })
@@ -78,6 +80,7 @@ export function createRenderer() {
             gl.uniform1f(uniform('seed'), settings.seed)
             gl.uniform1f(uniform('sound'), wave)
             gl.uniform1fv(uniform('history[0]'), history)
+            gl.uniform1f(uniform('offset'), offset)
             for (const key of RANGE_KEYS) gl.uniform1f(uniform(key), settings[key])
             for (const key of CHOICE_KEYS) gl.uniform1i(uniform(key), optionIndex(CHOICES[key].options, settings[key]))
             const [background, middle, top] = settings.palette

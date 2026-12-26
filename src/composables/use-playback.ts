@@ -9,6 +9,7 @@ import { HISTORY_LENGTH, type Frame } from '~/engine/create-renderer'
 import { follow, modulate, readSources, type Outputs, type Phases } from '~/utils/modulate'
 import { createChoiceTracker } from '~/utils/track-choices'
 import { follow as smooth } from '~/utils/track-signals'
+import { createWave } from '~/utils/travel-wave'
 
 export interface LiveFrame extends Frame {
     settings: Settings
@@ -29,7 +30,7 @@ export const usePlayback = createGlobalState(() => {
     const { capture, listen } = useMicrophone()
 
     const isPlaying = ref(usePreferredReducedMotion().value !== 'reduce')
-    const history = new Float32Array(HISTORY_LENGTH)
+    const travel = createWave(HISTORY_LENGTH)
     const rawHistory = new Float32Array(HISTORY_LENGTH)
     const levels = silence()
     const phases: Phases = {}
@@ -53,7 +54,8 @@ export const usePlayback = createGlobalState(() => {
             time,
             wave: wave ? presenceOf(wave) * wave.limits[1] : 0,
             pulse: wave ? presenceOf(wave) * follow(wave, outputs) : 0,
-            history,
+            history: travel.history,
+            offset: travel.offset,
             rawHistory,
             bins: sound?.bins,
             hertzPerBin: sound?.hertzPerBin ?? 0,
@@ -73,14 +75,13 @@ export const usePlayback = createGlobalState(() => {
             // Counted in trips, so that changing the duration does not make the value jump.
             if (source.type !== 'sound') phases[source.id] = (phases[source.id] ?? 0) + seconds / source.seconds
         }
-        // Fixed 60 Hz steps keep the travel speed identical on every display.
+        // Fixed 60 Hz steps keep the smoothing and the wave identical on every display.
         for (pendingSteps += seconds * 60; pendingSteps >= 1; pendingSteps--) {
             for (const key of SIGNAL_KEYS) levels[key] = smooth(levels[key], sound?.levels[key] ?? 0, reactivity)
-            history.copyWithin(1, 0, HISTORY_LENGTH - 1)
             rawHistory.copyWithin(1, 0, HISTORY_LENGTH - 1)
             // As a share of the high limit, which is how much the wave replaces the resting field.
             const outputs = readSources(sources, levels, phases, settings.seed)
-            history[0] = wave?.limits[1] ? follow(wave, outputs) / wave.limits[1] : 0
+            travel.advance(wave?.limits[1] ? follow(wave, outputs) / wave.limits[1] : 0, frame.value.settings.speed)
             rawHistory[0] = waveSound && sound ? sound.raw[waveSound.signal] : 0
         }
 

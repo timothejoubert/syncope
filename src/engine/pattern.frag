@@ -2,7 +2,7 @@
 precision highp float;
 uniform vec2 res;
 uniform float px, time, seed, density, amount, gradient, grain, dither, glitch, flash;
-uniform float sound, history[128];
+uniform float sound, offset, history[128];
 uniform int shape, grid, field, effect;
 uniform vec3 bg, mid, top;
 out vec4 color;
@@ -23,7 +23,9 @@ float bayer8(vec2 a) { return bayer2(.25 * a) * .0625 + bayer2(.5 * a) * .25 + b
 
 // Sound level heard at this distance: older sound sits further from the centre.
 float echo(float dist) {
-    float at = clamp(dist * 110., 0., 126.);
+    float at = dist * 110.;
+    // The first level is at the centre, the second one at `offset`, then one per cell.
+    at = min(at < offset ? at / offset : at - offset + 1., 126.);
     int i = int(at);
     return mix(history[i], history[i + 1], fract(at));
 }
