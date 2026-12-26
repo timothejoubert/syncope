@@ -20,7 +20,7 @@ const { frame } = usePlayback()
 
 <template>
     <VNode
-        :class="$style.root"
+        :id="source.id"
         :label="label"
         :is-selected="isSelected"
         is-removable
@@ -75,18 +75,16 @@ const { frame } = usePlayback()
             :class="$style.level"
             :style="{ '--level': frame.outputs[source.id] ?? 0 }"
         />
-        <Handle
-            type="source"
-            :position="Position.Right"
-        />
+        <template #connectors>
+            <Handle
+                type="source"
+                :position="Position.Right"
+            />
+        </template>
     </VNode>
 </template>
 
 <style lang="scss" module>
-.root {
-    width: 13rem;
-}
-
 .seconds {
     font-variant-numeric: tabular-nums;
 }

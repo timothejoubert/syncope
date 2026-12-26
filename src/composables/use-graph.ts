@@ -1,4 +1,5 @@
 import { createGlobalState } from '@vueuse/core'
+import { useCollapsed } from '~/composables/use-collapsed'
 import { useSession } from '~/composables/use-session'
 import { EFFECTS, FIRST_FREE_PATH, openThresholds, type EffectKey, type Position, type Source, type SourceType } from '~/constants/graph'
 import { reachFrom, SECONDS, type MotionKey } from '~/constants/motions'
@@ -6,6 +7,7 @@ import { reachFrom, SECONDS, type MotionKey } from '~/constants/motions'
 /** Changes to the graph. Each one can be undone. */
 export const useGraph = createGlobalState(() => {
     const { session, remember } = useSession()
+    const collapsed = useCollapsed()
 
     function createSource(type: SourceType): Source {
         const { sources } = session.value
@@ -62,6 +64,8 @@ export const useGraph = createGlobalState(() => {
         }
         session.value.sources = sources.filter(({ id }) => !nodes.includes(id))
         session.value.effects = effects.filter(key => !removed.includes(key))
+        // A node added later may take the same id, and should open.
+        collapsed.value = collapsed.value.filter(id => !nodes.includes(id) || session.value.effects.includes(id as EffectKey))
         for (const id of nodes) if (!session.value.effects.includes(id as EffectKey)) Reflect.deleteProperty(positions, id)
     }
 

@@ -3,6 +3,7 @@ import { computed, nextTick, watch } from 'vue'
 import { onKeyStroke } from '@vueuse/core'
 import { ConnectionMode, Panel, useNodesInitialized, useVueFlow, VueFlow, type Connection, type NodeChange } from '@vue-flow/core'
 import '@vue-flow/core/dist/style.css'
+import { useCollapsed } from '~/composables/use-collapsed'
 import { useGraph } from '~/composables/use-graph'
 import { useSession } from '~/composables/use-session'
 import { EFFECT_KEYS, EFFECTS, SOURCE_TYPES, type EffectKey } from '~/constants/graph'
@@ -17,6 +18,7 @@ const { session } = useSession()
 const { addSource, addEffect, link, remove } = useGraph()
 const { dimensions, screenToFlowCoordinate, vueFlowRef, getNodes, getSelectedNodes, getSelectedEdges, addSelectedNodes, removeSelectedElements, fitView } = useVueFlow()
 
+const collapsed = useCollapsed()
 const ORIGIN = { x: 0, y: 0 }
 const positionOf = (id: string) => session.value.positions[id] ?? ORIGIN
 const nodes = computed(() => [
@@ -27,7 +29,7 @@ const names = computed(() => sourceNames(session.value.sources))
 const edges = computed(() => MOTION_KEYS.flatMap((key) => {
     const input = session.value.inputs[key]
     const target = session.value.effects.find(effect => EFFECTS[effect].inputs.includes(key))
-    return input && target ? [{ id: key, type: 'cable', source: input.source, target, targetHandle: key, ariaLabel: `${names.value[input.source]} vers ${MOTION_RANGES[key].label}` }] : []
+    return input && target ? [{ id: key, type: 'cable', source: input.source, target, targetHandle: key, updatable: collapsed.value.includes(target) ? false : 'target' as const, ariaLabel: `${names.value[input.source]} vers ${MOTION_RANGES[key].label}` }] : []
 }))
 const sources = computed(() => Object.fromEntries(session.value.sources.map(source => [source.id, source])))
 const missing = computed(() => EFFECT_KEYS.filter(key => !session.value.effects.includes(key)))
@@ -71,6 +73,11 @@ async function select(id: string) {
     addSelectedNodes(getNodes.value.filter(node => node.id === id))
 }
 
+const isAllCollapsed = computed(() => nodes.value.every(({ id }) => collapsed.value.includes(id)))
+function toggleAll() {
+    collapsed.value = isAllCollapsed.value ? [] : nodes.value.map(({ id }) => id)
+}
+
 async function tidy() {
     const boxes = getNodes.value.map(({ id, type, dimensions }) => ({ id, type, ...dimensions }))
     session.value.positions = layOut(boxes.filter(({ type }) => type === 'source'), boxes.filter(({ type }) => type === 'effect'))
@@ -106,7 +113,6 @@ onKeyStroke(['Backspace', 'Delete'], (event) => {
         :delete-key-code="null"
         :min-zoom="0.25"
         :max-zoom="1.5"
-        edges-updatable="target"
         :edge-updater-radius="14"
         :connection-radius="30"
         pan-on-scroll
@@ -176,12 +182,20 @@ onKeyStroke(['Backspace', 'Delete'], (event) => {
                     + {{ EFFECTS[key].label }}
                 </button>
             </div>
-            <button
-                type="button"
-                @click="tidy"
-            >
-                Ranger
-            </button>
+            <div :class="$style.group">
+                <button
+                    type="button"
+                    @click="toggleAll"
+                >
+                    {{ isAllCollapsed ? 'Tout déplier' : 'Tout réduire' }}
+                </button>
+                <button
+                    type="button"
+                    @click="tidy"
+                >
+                    Ranger
+                </button>
+            </div>
         </Panel>
     </VueFlow>
 </template>

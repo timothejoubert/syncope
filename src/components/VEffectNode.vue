@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Handle, Position } from '@vue-flow/core'
 import { EFFECTS, type EffectKey } from '~/constants/graph'
 import VChoiceSetting from '~/components/VChoiceSetting.vue'
 import VInput from '~/components/VInput.vue'
@@ -15,6 +16,7 @@ defineEmits<{ remove: [] }>()
 
 <template>
     <VNode
+        :id="name"
         :class="$style.root"
         :label="EFFECTS[name].label"
         :is-selected="isSelected"
@@ -32,6 +34,19 @@ defineEmits<{ remove: [] }>()
             :key="key"
             :name="key"
         />
+        <!-- Reduced, the node has no inputs to aim at: it only holds the ends of its cables. -->
+        <template #connectors="{ isCollapsed }">
+            <template v-if="isCollapsed">
+                <Handle
+                    v-for="key in EFFECTS[name].inputs"
+                    :id="key"
+                    :key="key"
+                    type="target"
+                    :position="Position.Left"
+                    :connectable="false"
+                />
+            </template>
+        </template>
     </VNode>
 </template>
 
@@ -39,7 +54,6 @@ defineEmits<{ remove: [] }>()
 .root {
     --v-setting-columns: 4rem 1fr 6.75rem;
     --v-setting-options: 1 / -1;
-
-    width: 22rem;
+    --v-node-width: 22rem;
 }
 </style>

@@ -1,25 +1,47 @@
 <script setup lang="ts">
-defineProps<{
+import { computed } from 'vue'
+import { useCollapsed } from '~/composables/use-collapsed'
+
+const props = defineProps<{
+    id: string
     label: string
     isSelected: boolean
     isRemovable: boolean
 }>()
 
 defineEmits<{ remove: [] }>()
+
+const collapsed = useCollapsed()
+const isCollapsed = computed({
+    get: () => collapsed.value.includes(props.id),
+    set: (next) => {
+        collapsed.value = next ? [...collapsed.value, props.id] : collapsed.value.filter(id => id !== props.id)
+    },
+})
 </script>
 
 <template>
     <article
         :aria-label="label"
-        :class="[$style.root, isSelected && $style['root--selected']]"
+        :class="[$style.root, isSelected && $style['root--selected'], isCollapsed && $style['root--collapsed']]"
     >
         <!-- `v-node-handle` is where VGraph lets a node be dragged from. -->
         <header :class="['v-node-handle', $style.head]">
             <h2>{{ label }}</h2>
             <button
+                type="button"
+                :class="$style.button"
+                :aria-expanded="!isCollapsed"
+                :aria-label="`Contenu de ${label}`"
+                :title="isCollapsed ? 'Déplier' : 'Réduire'"
+                @click="isCollapsed = !isCollapsed"
+            >
+                {{ isCollapsed ? '+' : '−' }}
+            </button>
+            <button
                 v-if="isRemovable"
                 type="button"
-                :class="$style.remove"
+                :class="$style.button"
                 :aria-label="`Retirer ${label}`"
                 title="Retirer"
                 @click="$emit('remove')"
@@ -27,14 +49,22 @@ defineEmits<{ remove: [] }>()
                 ×
             </button>
         </header>
-        <div :class="$style.body">
+        <div
+            v-if="!isCollapsed"
+            :class="$style.body"
+        >
             <slot />
         </div>
+        <slot
+            name="connectors"
+            :is-collapsed="isCollapsed"
+        />
     </article>
 </template>
 
 <style lang="scss" module>
 .root {
+    width: var(--v-node-width, 13rem);
     border: 1px solid $color-line;
     background: $color-ground;
     cursor: default;
@@ -44,12 +74,20 @@ defineEmits<{ remove: [] }>()
     outline: 2px solid $color-text;
 }
 
+.root--collapsed {
+    width: 13rem;
+}
+
 .head {
     display: flex;
     min-height: 2.25rem;
     align-items: center;
-    justify-content: space-between;
     padding-left: 1rem;
+
+    > h2 {
+        flex: 1;
+    }
+
     background: $color-surface;
     cursor: grab;
 
@@ -58,7 +96,7 @@ defineEmits<{ remove: [] }>()
     }
 }
 
-.remove {
+.button {
     width: 2.25rem;
     min-height: 2.25rem;
     padding: 0;
