@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { usePlayback } from '~/composables/use-playback'
-import { THRESHOLDS, type Source } from '~/constants/graph'
+import { useSession } from '~/composables/use-session'
+import { LINK_KEYS, THRESHOLDS, type Source } from '~/constants/graph'
 import { SECONDS } from '~/constants/motions'
 import { SIGNALS } from '~/constants/signals'
 import { TRIGGER } from '~/utils/track-choices'
@@ -8,7 +10,7 @@ import VConnector from '~/components/VConnector.vue'
 import VLimits from '~/components/VLimits.vue'
 import VNode from '~/components/VNode.vue'
 
-defineProps<{
+const props = defineProps<{
     source: Source
     label: string
     isSelected: boolean
@@ -17,6 +19,15 @@ defineProps<{
 defineEmits<{ remove: [] }>()
 
 const { frame } = usePlayback()
+const { session } = useSession()
+
+/** Level at which the linked choices change: the trigger applies to what is left between the thresholds. */
+const trigger = computed(() => {
+    const { source } = props
+    if (source.type !== 'sound' || !LINK_KEYS.some(key => session.value.links[key].includes(source.id))) return undefined
+    const [low, high] = source.thresholds
+    return low + TRIGGER * (high - low)
+})
 </script>
 
 <template>
@@ -49,6 +60,7 @@ const { frame } = usePlayback()
                     :captions="['minimum', 'maximum']"
                     v-bind="THRESHOLDS"
                     :live="frame.levels[source.signal]"
+                    :mark="trigger"
                 />
                 <p
                     :class="$style.caption"
@@ -73,8 +85,8 @@ const { frame } = usePlayback()
         </label>
         <!-- eslint-enable vue/no-mutating-props -->
         <span
-            :class="[$style.level, source.type === 'sound' && $style['level--sound']]"
-            :style="{ '--level': frame.outputs[source.id] ?? 0, '--trigger': TRIGGER }"
+            :class="$style.level"
+            :style="{ '--level': frame.outputs[source.id] ?? 0 }"
         />
         <template #connectors>
             <VConnector
@@ -109,16 +121,5 @@ const { frame } = usePlayback()
         transform: scaleX(var(--level));
         transform-origin: left;
     }
-}
-
-// Where a linked choice changes.
-.level--sound::after {
-    position: absolute;
-    top: -0.2rem;
-    bottom: -0.2rem;
-    left: calc(var(--trigger) * 100%);
-    width: 2px;
-    background: $color-muted;
-    content: '';
 }
 </style>

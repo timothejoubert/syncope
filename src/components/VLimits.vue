@@ -11,6 +11,8 @@ defineProps<{
     step: number
     /** Where the value stands now, between the limits. */
     live: number
+    /** Where something happens on the way. */
+    mark?: number
 }>()
 
 const limits = defineModel<Limits>({ required: true })
@@ -44,6 +46,11 @@ function set(isHigh: boolean, { target }: Event) {
                 :value="value"
                 @input="set(i === 1, $event)"
             >
+            <span
+                v-if="mark !== undefined"
+                :class="$style.mark"
+                :style="{ '--mark': (mark - min) / (max - min) }"
+            />
             <span
                 :class="$style.live"
                 :style="{ '--live': (live - min) / (max - min) }"
@@ -126,6 +133,18 @@ $thumb-width: 0.75rem;
 
         box-sizing: border-box;
     }
+}
+
+.mark {
+    position: absolute;
+    z-index: 2;
+    top: calc(50% - 0.75rem);
+    left: calc(var(--mark) * (100% - #{$thumb-width}) + #{$thumb-width * 0.5} - 1px);
+    width: 2px;
+    height: 1.5rem;
+    background: $color-text;
+    box-shadow: 0 0 0 2px $color-ground;
+    pointer-events: none;
 }
 
 .live {
