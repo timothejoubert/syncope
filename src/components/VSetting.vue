@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { Handle, Position } from '@vue-flow/core'
+import { useGraph } from '~/composables/use-graph'
 import { useSession } from '~/composables/use-session'
 import type { TargetKey } from '~/constants/graph'
 import { sourceNames } from '~/utils/source-names'
@@ -11,14 +12,30 @@ const props = defineProps<{
     value?: string
     /** What the setting can do without a source. */
     modes: Record<string, string>
+    /** One of the modes. A linked source takes over. */
+    mode: string
 }>()
 
-/** One of the modes, or the id of a source: same as pulling a cable, for the keyboard. */
-const mode = defineModel<string>({ required: true })
+// Not a model: choosing the current mode again is how the sources are unlinked.
+const emit = defineEmits<{ select: [mode: string] }>()
 
 const { session } = useSession()
+const { sourcesOf, link, replace, remove } = useGraph()
 const names = computed(() => sourceNames(session.value.sources))
-const isLinked = computed(() => !Object.hasOwn(props.modes, mode.value))
+const linked = computed(() => sourcesOf(props.name))
+const others = computed(() => session.value.sources.filter(({ id }) => !linked.value.includes(id)))
+
+/** The menu does what pulling cables does, for the keyboard. `add:` and `drop:` come before the id of a source. */
+const choice = computed({
+    get: () => linked.value.length > 1 ? 'several' : linked.value[0] ?? props.mode,
+    set: (next) => {
+        const [action, source] = next.split(/:(.*)/)
+        if (Object.hasOwn(props.modes, next)) emit('select', next)
+        else if (source && action === 'add') link({ key: props.name, source })
+        else if (source && action === 'drop') remove([], [{ key: props.name, source }])
+        else replace({ key: props.name, source: next })
+    },
+})
 </script>
 
 <template>
@@ -31,7 +48,7 @@ const isLinked = computed(() => !Object.hasOwn(props.modes, mode.value))
             :id="name"
             type="target"
             :position="Position.Left"
-            :class="[$style.handle, isLinked && 'v-handle-linked']"
+            :class="[$style.handle, linked.length && 'v-handle-linked']"
         />
         <span>
             {{ label }}
@@ -42,7 +59,7 @@ const isLinked = computed(() => !Object.hasOwn(props.modes, mode.value))
         </span>
         <slot name="inline" />
         <select
-            v-model="mode"
+            v-model="choice"
             :aria-label="`${label}, source`"
         >
             <option
@@ -53,12 +70,43 @@ const isLinked = computed(() => !Object.hasOwn(props.modes, mode.value))
                 {{ text }}
             </option>
             <option
+                v-if="linked.length > 1"
+                value="several"
+                hidden
+            >
+                {{ linked.length }} sources
+            </option>
+            <option
                 v-for="{ id } in session.sources"
                 :key="id"
                 :value="id"
             >
                 {{ names[id] }}
             </option>
+            <optgroup
+                v-if="linked.length && others.length"
+                label="Ajouter"
+            >
+                <option
+                    v-for="{ id } in others"
+                    :key="id"
+                    :value="`add:${id}`"
+                >
+                    + {{ names[id] }}
+                </option>
+            </optgroup>
+            <optgroup
+                v-if="linked.length > 1"
+                label="Retirer"
+            >
+                <option
+                    v-for="id in linked"
+                    :key="id"
+                    :value="`drop:${id}`"
+                >
+                    − {{ names[id] }}
+                </option>
+            </optgroup>
         </select>
         <div
             v-if="$slots.default"

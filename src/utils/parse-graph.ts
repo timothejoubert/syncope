@@ -1,4 +1,4 @@
-import { EFFECT_KEYS, EFFECTS, LINK_KEYS, openThresholds, THRESHOLDS, type EffectKey, type Input, type Inputs, type Links, type Position, type Source } from '~/constants/graph'
+import { EFFECT_KEYS, EFFECTS, LINK_KEYS, openThresholds, THRESHOLDS, WEIGHTS, type EffectKey, type Input, type Inputs, type Links, type Position, type Source } from '~/constants/graph'
 import { MOTION_KEYS, MOTION_RANGES, SECONDS, type Motions } from '~/constants/motions'
 import type { Settings } from '~/constants/settings'
 import { SIGNALS, type SignalKey } from '~/constants/signals'
@@ -35,12 +35,12 @@ function fromMotions(settings: Settings, motions: Motions): Graph {
         else if (motion.mode === 'alternate') source = { id: `alternate-${motion.seconds}`, type: 'alternate', seconds: motion.seconds }
         else source = { id: `random-${key}`, type: 'random', seconds: motion.seconds, path: MOTION_KEYS.indexOf(key) }
         sources.set(source.id, source)
-        return [key, { source: source.id, limits: motion.limits, isInverted: motion.mode === 'sound' && motion.isInverted }]
+        return [key, { limits: motion.limits, parts: [{ source: source.id, weight: WEIGHTS.max, isInverted: motion.mode === 'sound' && motion.isInverted }] }]
     })) as Inputs
     return { sources: [...sources.values()], inputs, links: noLinks(), effects: usedEffects(settings, inputs), positions: {} }
 }
 
-const noLinks = () => Object.fromEntries(LINK_KEYS.map(key => [key, null])) as Links
+const noLinks = () => Object.fromEntries(LINK_KEYS.map(key => [key, []])) as unknown as Links
 
 function parseSource(value: unknown): Source | null {
     const { id, type, signal, thresholds, seconds, path } = record(value)
@@ -61,18 +61,21 @@ function parseSource(value: unknown): Source | null {
 
 function parseStored(source: Record<string, unknown>, { settings, variations }: Pick<Session, 'settings' | 'variations'>): Graph {
     const sources = list(source.sources).map(parseSource).filter(entry => entry !== null)
+    const isSource = (value: unknown): value is string => sources.some(({ id }) => id === value)
     const stored = record(source.inputs)
     const inputs = Object.fromEntries(MOTION_KEYS.map((key) => {
         const input = record(stored[key])
         const limits = parseLimits(input.limits, MOTION_RANGES[key])
-        const isLinked = limits && sources.some(({ id }) => id === input.source)
-        return [key, isLinked ? { source: input.source, limits, isInverted: input.isInverted === true } : null]
+        // An input had a single source at first, stored in its place.
+        const parts = (Array.isArray(input.parts) ? input.parts : [input]).map(record).flatMap(({ source, weight, isInverted }) =>
+            isSource(source) ? [{ source, weight: number(weight, WEIGHTS.min, WEIGHTS.max, WEIGHTS.max), isInverted: isInverted === true }] : [])
+        return [key, limits && parts.length ? { limits, parts } : null]
     })) as Inputs
     const linked = record(source.links)
     const links = Object.fromEntries(LINK_KEYS.map((key) => {
-        const isLinked = variations[key] && sources.some(({ id }) => id === linked[key])
-        return [key, isLinked ? linked[key] : null]
-    })) as Links
+        const ids = Array.isArray(linked[key]) ? linked[key] : [linked[key]]
+        return [key, variations[key] ? ids.filter(isSource) : []]
+    })) as unknown as Links
     const used = usedEffects(settings, inputs)
     const positions = Object.entries(record(source.positions)).flatMap(([id, value]) => {
         const { x, y } = record(value)

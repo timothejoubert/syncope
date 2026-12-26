@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, nextTick, watch } from 'vue'
 import { onKeyStroke } from '@vueuse/core'
-import { ConnectionMode, Panel, useNodesInitialized, useVueFlow, VueFlow, type Connection, type NodeChange } from '@vue-flow/core'
+import { ConnectionMode, Panel, useNodesInitialized, useVueFlow, VueFlow, type Connection, type GraphEdge, type MouseTouchEvent, type NodeChange } from '@vue-flow/core'
 import '@vue-flow/core/dist/style.css'
 import { useCollapsed } from '~/composables/use-collapsed'
 import { useGraph } from '~/composables/use-graph'
 import { useSession } from '~/composables/use-session'
-import { EFFECT_KEYS, EFFECTS, isLinkKey, SOURCE_TYPES, targetsOf, type EffectKey, type TargetKey } from '~/constants/graph'
+import { EFFECT_KEYS, EFFECTS, isLinkKey, SOURCE_TYPES, targetsOf, type Cable, type EffectKey, type TargetKey } from '~/constants/graph'
 import { MOTION_RANGES } from '~/constants/motions'
 import { CHOICES } from '~/constants/settings'
 import { layOut, makeRoom } from '~/utils/lay-out'
@@ -16,7 +16,7 @@ import VEffectNode from '~/components/VEffectNode.vue'
 import VSourceNode from '~/components/VSourceNode.vue'
 
 const { session } = useSession()
-const { addSource, addEffect, link, remove } = useGraph()
+const { addSource, addEffect, sourcesOf, link, remove } = useGraph()
 const { dimensions, screenToFlowCoordinate, vueFlowRef, getNodes, getSelectedNodes, getSelectedEdges, addSelectedNodes, removeSelectedElements, updateNodeInternals, fitView } = useVueFlow()
 
 const collapsed = useCollapsed()
@@ -28,35 +28,48 @@ const nodes = computed(() => [
 ])
 const names = computed(() => sourceNames(session.value.sources))
 const edges = computed(() => session.value.effects.flatMap(target => targetsOf(target).flatMap((key) => {
-    const source = isLinkKey(key) ? session.value.links[key] : session.value.inputs[key]?.source
-    if (!source) return []
     const label = key === 'palette' ? 'Palette' : isLinkKey(key) ? CHOICES[key].label : MOTION_RANGES[key].label
-    return [{
-        id: key,
+    return sourcesOf(key).map(source => ({
+        id: `${key}:${source}`,
         type: 'cable',
         source,
         target,
         targetHandle: key,
         updatable: collapsed.value.includes(target) ? false : 'target' as const,
         ariaLabel: `${names.value[source]} vers ${label}`,
-    }]
+    }))
 })))
 const sources = computed(() => Object.fromEntries(session.value.sources.map(source => [source.id, source])))
 const missing = computed(() => EFFECT_KEYS.filter(key => !session.value.effects.includes(key)))
 
-function connect({ source, targetHandle }: Connection, from?: string) {
-    if (targetHandle) link(targetHandle as TargetKey, source, from as TargetKey | undefined)
+const cableOf = ({ source, targetHandle }: Pick<Connection, 'source' | 'targetHandle'>): Cable => ({ key: targetHandle as TargetKey, source })
+
+/**
+ * Grabbing a linked connector pulls its cable. The end of the cable lies under it, and other cables may cross over that end,
+ * so the press is passed on: to the cable of the selected source, or else to the last one.
+ */
+function pull(event: MouseEvent) {
+    const connector = (event.target as HTMLElement).closest<HTMLElement>('.v-handle-linked')
+    if (!connector || event.button !== 0) return
+    const cables = edges.value.filter(({ targetHandle }) => targetHandle === connector.dataset.handleid)
+    const cable = cables.find(({ source }) => getSelectedNodes.value.some(({ id }) => id === source)) ?? cables.at(-1)
+    const end = vueFlowRef.value?.querySelector(`[data-id="${cable?.id}"] .vue-flow__edgeupdater-target`)
+    if (!end) return
+    event.stopPropagation()
+    end.dispatchEvent(new MouseEvent('mousedown', event))
 }
 
-// Pulling a cable out of an input and dropping it nowhere removes it.
-let isPlugged = true
-function move(edge: string, connection: Connection) {
-    isPlugged = true
-    connect(connection, edge)
+// Dropping a pulled cable nowhere removes it. A click is not a pull.
+let grabbedAt: MouseTouchEvent | null = null
+const distance = (a: MouseTouchEvent, b: MouseTouchEvent) => 'clientX' in a && 'clientX' in b ? Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) : Infinity
+
+function move(edge: GraphEdge, connection: Connection) {
+    grabbedAt = null
+    link(cableOf(connection), cableOf(edge))
 }
-function drop(edge: string) {
-    if (!isPlugged) remove([], [edge as TargetKey])
-    isPlugged = true
+function drop(edge: GraphEdge, event: MouseTouchEvent) {
+    if (grabbedAt && distance(grabbedAt, event) > 5) remove([], [cableOf(edge)])
+    grabbedAt = null
 }
 
 const heights = new Map<string, number>()
@@ -129,7 +142,7 @@ watch(edges, async () => {
 
 onKeyStroke(['Backspace', 'Delete'], (event) => {
     if (event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement) return
-    remove(getSelectedNodes.value.map(({ id }) => id), getSelectedEdges.value.map(({ id }) => id as TargetKey))
+    remove(getSelectedNodes.value.map(({ id }) => id), getSelectedEdges.value.map(cableOf))
 })
 </script>
 
@@ -147,10 +160,11 @@ onKeyStroke(['Backspace', 'Delete'], (event) => {
         pan-on-scroll
         elevate-edges-on-select
         @init="frameAll"
-        @connect="connect($event)"
-        @edge-update-start="isPlugged = false"
-        @edge-update="move($event.edge.id, $event.connection)"
-        @edge-update-end="drop($event.edge.id)"
+        @connect="link(cableOf($event))"
+        @mousedown.capture="pull"
+        @edge-update-start="grabbedAt = $event.event"
+        @edge-update="move($event.edge, $event.connection)"
+        @edge-update-end="drop($event.edge, $event.event)"
         @nodes-change="saveChanges"
     >
         <template #node-source="{ id, selected }">
@@ -247,15 +261,9 @@ onKeyStroke(['Backspace', 'Delete'], (event) => {
         }
     }
 
-    // Lets the pointer reach the end of the cable, to pull it out.
+    :global(.vue-flow__edgeupdater),
     :global(.vue-flow__handle.v-handle-linked) {
-        pointer-events: none;
-    }
-
-    // The end of a cable stops short of the connector: this puts its grab area over it.
-    :global(.vue-flow__edgeupdater) {
         cursor: grab;
-        transform: translateX(1rem);
     }
 }
 

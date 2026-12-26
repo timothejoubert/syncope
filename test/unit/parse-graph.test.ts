@@ -19,8 +19,8 @@ describe('parseGraph', () => {
             { id: 'random-density', type: 'random', seconds: 5, path: 0 },
             { id: 'bass', type: 'sound', signal: 'bass', thresholds: [0, 1] },
         ])
-        expect(inputs.amount).toEqual({ source: 'bass', limits: [0, 1], isInverted: true })
-        expect(inputs.dither?.source).toBe('bass')
+        expect(inputs.amount).toEqual({ limits: [0, 1], parts: [{ source: 'bass', weight: 1, isInverted: true }] })
+        expect(inputs.dither?.parts[0]?.source).toBe('bass')
         expect(effects).toEqual(['pattern', 'color', 'deformation', 'dither', 'glitch'])
     })
 
@@ -28,6 +28,13 @@ describe('parseGraph', () => {
         const graph = parseGraph({ motions: { density: { mode: 'alternate', limits: [10, 30], seconds: 5 } } })
         const placed = { ...graph, effects: [...graph.effects, 'flash' as const], positions: { pattern: { x: 1, y: 2 } } }
         expect(parseGraph(JSON.parse(JSON.stringify(placed)))).toEqual(placed)
+    })
+
+    it('opens graphs saved with a single source per setting', () => {
+        const { inputs, links } = parseGraph({ version: 5, sources: [{ id: 'a', type: 'alternate' }], inputs: { density: { source: 'a', limits: [10, 30], isInverted: true } }, links: { shape: 'a', grid: null } })
+        expect(inputs.density).toEqual({ limits: [10, 30], parts: [{ source: 'a', weight: 1, isInverted: true }] })
+        expect(links.shape).toEqual(['a'])
+        expect(links.grid).toEqual([])
     })
 
     it('drops links to missing sources and invalid positions', () => {

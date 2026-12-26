@@ -35,9 +35,20 @@ describe('readSources', () => {
 
 describe('follow', () => {
     it('sweeps the limits in both directions', () => {
-        const input: Input = { source: 'bass', limits: [20, 40], isInverted: false }
+        const part = { source: 'bass', weight: 1, isInverted: false }
+        const input: Input = { limits: [20, 40], parts: [part] }
         expect([0, 0.5, 1].map(bass => follow(input, { bass }))).toEqual([20, 30, 40])
-        expect([0, 0.5, 1].map(bass => follow({ ...input, isInverted: true }, { bass }))).toEqual([40, 30, 20])
+        expect([0, 0.5, 1].map(bass => follow({ ...input, parts: [{ ...part, isInverted: true }] }, { bass }))).toEqual([40, 30, 20])
+    })
+})
+
+describe('follow with several sources', () => {
+    it('mixes them by weight, inside the limits', () => {
+        const input: Input = { limits: [0, 100], parts: [{ source: 'a', weight: 1, isInverted: false }, { source: 'b', weight: 0.5, isInverted: true }] }
+        expect(follow(input, { a: 1, b: 0 })).toBe(100)
+        expect(follow(input, { a: 0, b: 1 })).toBe(0)
+        expect(follow(input, { a: 0, b: 0 })).toBeCloseTo(33.33)
+        expect(follow(input, { a: 1, b: 1 })).toBeCloseTo(66.67)
     })
 })
 

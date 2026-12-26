@@ -35,9 +35,16 @@ function outputOf(source: Source, levels: SignalLevels, phase: number, seed: num
 export const readSources = (sources: Source[], levels: SignalLevels, phases: Phases, seed: number): Outputs =>
     Object.fromEntries(sources.map(source => [source.id, outputOf(source, levels, phases[source.id] ?? 0, seed)]))
 
-export function follow({ source, limits: [low, high], isInverted }: Input, outputs: Outputs) {
-    const output = outputs[source] ?? 0
-    return low + (high - low) * (isInverted ? 1 - output : output)
+/** Weighted average, so that the limits hold whatever the number of sources. */
+export function follow({ limits: [low, high], parts }: Input, outputs: Outputs) {
+    let sum = 0
+    let total = 0
+    for (const { source, weight, isInverted } of parts) {
+        const output = outputs[source] ?? 0
+        sum += weight * (isInverted ? 1 - output : output)
+        total += weight
+    }
+    return low + (high - low) * sum / total
 }
 
 /** Settings as shown: a linked setting follows its source and ignores its own value. */

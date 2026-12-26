@@ -2,6 +2,7 @@ import { ref, shallowRef, watch } from 'vue'
 import { createGlobalState, usePreferredReducedMotion, useRafFn } from '@vueuse/core'
 import { useMicrophone } from '~/composables/use-microphone'
 import { useSession } from '~/composables/use-session'
+import type { Input } from '~/constants/graph'
 import type { Settings } from '~/constants/settings'
 import { SIGNAL_KEYS, silence, type SignalLevels } from '~/constants/signals'
 import { HISTORY_LENGTH, type Frame } from '~/engine/create-renderer'
@@ -37,9 +38,9 @@ export const usePlayback = createGlobalState(() => {
     let soundMix = 0
     let pendingSteps = 0
 
-    /** The wave fades out with the microphone, unless a timed source drives it. */
-    const presenceOf = (id: string) => sourceOf(id)?.type === 'sound' ? soundMix : 1
-    const sourceOf = (id?: string) => session.value.sources.find(source => source.id === id)
+    const sourcesOf = (input: Input | null) => session.value.sources.filter(({ id }) => input?.parts.some(({ source }) => source === id))
+    /** The wave fades out with the microphone, unless a timed source also drives it. */
+    const presenceOf = (input: Input) => sourcesOf(input).every(({ type }) => type === 'sound') ? soundMix : 1
 
     function compose(sound?: ReturnType<typeof listen>): LiveFrame {
         const { settings, sources, inputs } = session.value
@@ -50,8 +51,8 @@ export const usePlayback = createGlobalState(() => {
             outputs,
             levels: { ...levels },
             time,
-            wave: wave ? presenceOf(wave.source) * wave.limits[1] : 0,
-            pulse: wave ? presenceOf(wave.source) * follow(wave, outputs) : 0,
+            wave: wave ? presenceOf(wave) * wave.limits[1] : 0,
+            pulse: wave ? presenceOf(wave) * follow(wave, outputs) : 0,
             history,
             rawHistory,
             bins: sound?.bins,
@@ -67,7 +68,7 @@ export const usePlayback = createGlobalState(() => {
         if (!sound && soundMix < 0.01) soundMix = 0
 
         const { settings, sources, inputs: { wave }, reactivity } = session.value
-        const waveSource = sourceOf(wave?.source)
+        const waveSound = sourcesOf(wave).find(source => source.type === 'sound')
         for (const source of sources) {
             // Counted in trips, so that changing the duration does not make the value jump.
             if (source.type !== 'sound') phases[source.id] = (phases[source.id] ?? 0) + seconds / source.seconds
@@ -80,7 +81,7 @@ export const usePlayback = createGlobalState(() => {
             // As a share of the high limit, which is how much the wave replaces the resting field.
             const outputs = readSources(sources, levels, phases, settings.seed)
             history[0] = wave?.limits[1] ? follow(wave, outputs) / wave.limits[1] : 0
-            rawHistory[0] = waveSource?.type === 'sound' && sound ? sound.raw[waveSource.signal] : 0
+            rawHistory[0] = waveSound && sound ? sound.raw[waveSound.signal] : 0
         }
 
         choices.advance(session.value, readSources(sources, levels, phases, settings.seed), phases, seconds)

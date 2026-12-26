@@ -12,7 +12,7 @@ const COLORS = ['Fond', 'Milieu', 'Encre']
 
 const { session } = useSession()
 const { presets } = usePresets()
-const { link, vary, fix } = useGraph()
+const { vary, fix } = useGraph()
 
 const has = (palettes: Palette[], palette: Palette) => palettes.some(other => isSamePalette(other, palette))
 const unique = (palettes: Palette[]) => palettes.reduce<Palette[]>(withPalette, [])
@@ -35,14 +35,6 @@ const palette = computed({
     },
 })
 const allowed = computed(() => session.value.variations.palette)
-const mode = computed({
-    get: () => session.value.links.palette ?? (allowed.value ? 'shuffle' : 'fixed'),
-    set: (next) => {
-        if (next === 'fixed') fix('palette')
-        else if (next === 'shuffle') vary('palette')
-        else link('palette', next)
-    },
-})
 const shown = computed(() => unique([...known.value, ...(allowed.value ?? []), palette.value]))
 const isKept = computed(() => has(session.value.palettes, palette.value))
 
@@ -67,10 +59,11 @@ function toggleAllowed(target: Palette) {
 
 <template>
     <VSetting
-        v-model="mode"
+        :mode="allowed ? 'shuffle' : 'fixed'"
         name="palette"
         label="Palette"
         :modes="CHOICE_MODES"
+        @select="$event === 'fixed' ? fix('palette') : vary('palette')"
     >
         <template
             v-if="!allowed"

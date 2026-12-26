@@ -11,7 +11,7 @@ const props = defineProps<{ name: ChoiceKey }>()
 
 const { session } = useSession()
 const { frame } = usePlayback()
-const { link, vary, fix } = useGraph()
+const { vary, fix } = useGraph()
 const options = computed(() => CHOICES[props.name].options as Record<string, string>)
 
 // Each choice has its own option type: plain strings let one component handle them all.
@@ -32,22 +32,15 @@ const allowed = computed({
         if (next?.[0] && !next.includes(value.value)) settings.value[props.name] = next[0]
     },
 })
-const mode = computed({
-    get: () => session.value.links[props.name] ?? (allowed.value ? 'shuffle' : 'fixed'),
-    set: (next) => {
-        if (next === 'fixed') fix(props.name)
-        else if (next === 'shuffle') vary(props.name)
-        else link(props.name, next)
-    },
-})
 </script>
 
 <template>
     <VSetting
-        v-model="mode"
+        :mode="allowed ? 'shuffle' : 'fixed'"
         :name="name"
         :label="CHOICES[name].label"
         :modes="CHOICE_MODES"
+        @select="$event === 'fixed' ? fix(name) : vary(name)"
     >
         <template
             v-if="!allowed"

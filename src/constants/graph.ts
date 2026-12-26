@@ -18,12 +18,21 @@ export type Source = { id: string } & (
 export const THRESHOLDS = { min: 0, max: 1, step: 0.01 }
 export const openThresholds = (): Limits => [THRESHOLDS.min, THRESHOLDS.max]
 
-export interface Input {
-    /** Id of the source it is linked to. */
+export interface Part {
+    /** Id of the source. */
     source: string
-    limits: Limits
-    /** The source at zero then gives the high limit. */
+    /** Share in the mix, next to the other parts. */
+    weight: number
+    /** The source at zero then counts as full. */
     isInverted: boolean
+}
+export const WEIGHTS = { min: 0.05, max: 1, step: 0.05 }
+
+/** Mixes the values of its sources, then sweeps the limits with the result. */
+export interface Input {
+    limits: Limits
+    /** At least one. */
+    parts: Part[]
 }
 
 /** `null` means not linked: the setting keeps its own value. */
@@ -33,11 +42,13 @@ export type Inputs = Record<MotionKey, Input | null>
 export type LinkKey = ChoiceKey | 'palette'
 export const LINK_KEYS: LinkKey[] = [...CHOICE_KEYS, 'palette']
 
-/** Id of the source of each choice, or `null`. The allowed options are in `variations`. */
-export type Links = Record<LinkKey, string | null>
+/** Ids of the sources that change each choice. The allowed options are in `variations`. */
+export type Links = Record<LinkKey, string[]>
 
 /** Everything a cable can reach. */
 export type TargetKey = MotionKey | LinkKey
+
+export interface Cable { key: TargetKey, source: string }
 export const isLinkKey = (key: TargetKey): key is LinkKey => (LINK_KEYS as TargetKey[]).includes(key)
 
 /** What a choice does without a source. */

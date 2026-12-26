@@ -91,12 +91,12 @@ export function createChoiceTracker(random: () => number = Math.random) {
             for (const state of Object.values(states)) state.progress = Math.min(state.progress + seconds / FADE, 1)
             for (const source of graph.sources) {
                 if (!hasFired(source, outputs[source.id] ?? 0, phases[source.id] ?? 0)) continue
-                for (const key of LINK_KEYS) if (graph.links[key] === source.id) change(key, source, graph)
+                for (const key of LINK_KEYS) if (graph.links[key].includes(source.id)) change(key, source, graph)
             }
         },
         /** Current option of every linked choice. */
         read(graph: Graph): Partial<Settings> {
-            return Object.fromEntries(LINK_KEYS.filter(key => graph.links[key]).map(key => [key, shown(stateOf(key, graph).state)]))
+            return Object.fromEntries(LINK_KEYS.filter(key => graph.links[key].length).map(key => [key, shown(stateOf(key, graph).state)]))
         },
     }
 }

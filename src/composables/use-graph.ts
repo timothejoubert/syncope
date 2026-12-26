@@ -1,7 +1,7 @@
 import { createGlobalState } from '@vueuse/core'
 import { useCollapsed } from '~/composables/use-collapsed'
 import { useSession } from '~/composables/use-session'
-import { EFFECTS, FIRST_FREE_PATH, isLinkKey, LINK_KEYS, openThresholds, targetsOf, type EffectKey, type LinkKey, type Position, type Source, type SourceType, type TargetKey } from '~/constants/graph'
+import { EFFECTS, FIRST_FREE_PATH, isLinkKey, LINK_KEYS, openThresholds, targetsOf, WEIGHTS, type Cable, type EffectKey, type LinkKey, type Position, type Source, type SourceType, type TargetKey } from '~/constants/graph'
 import { MOTION_KEYS, reachFrom, SECONDS } from '~/constants/motions'
 import { openVariations, withPalette } from '~/utils/variations'
 
@@ -38,13 +38,20 @@ export const useGraph = createGlobalState(() => {
         return key
     }
 
-    function unlink(key: TargetKey) {
+    const sourcesOf = (key: TargetKey) => {
+        const { inputs, links } = session.value
+        return isLinkKey(key) ? links[key] : inputs[key]?.parts.map(({ source }) => source) ?? []
+    }
+
+    function unlink({ key, source }: Cable) {
         const { inputs, links, variations } = session.value
         if (isLinkKey(key)) {
-            links[key] = null
-            variations[key] = null
+            links[key] = links[key].filter(id => id !== source)
+            if (!links[key].length) variations[key] = null
+            return
         }
-        else inputs[key] = null
+        const parts = inputs[key]?.parts.filter(part => part.source !== source) ?? []
+        if (inputs[key]) inputs[key] = parts.length ? { ...inputs[key], parts } : null
     }
 
     /** Keeps the options already allowed, or allows them all. */
@@ -56,45 +63,69 @@ export const useGraph = createGlobalState(() => {
         variations[key] ??= key === 'palette' ? withPalette(open.palette ?? [], settings.palette) : open[key]
     }
 
-    /** Replaces the source already linked, and keeps the limits or options. `from` is the setting that the cable leaves. */
-    function link(key: TargetKey, source: string, from?: TargetKey) {
+    function plug({ key, source }: Cable) {
         const { inputs, links, settings } = session.value
-        const current = isLinkKey(key) ? links[key] : inputs[key]?.source
-        if (key === from || current === source) return
-        remember()
-        if (from) unlink(from)
         if (isLinkKey(key)) {
             allow(key)
-            links[key] = source
+            links[key] = [...links[key], source]
             return
         }
-        const reach = key === 'wave' ? reachFrom(key, 0, 1) : reachFrom(key, settings[key])
-        inputs[key] = { ...inputs[key] ?? reach, source }
+        const input = inputs[key]
+        if (input) {
+            input.parts.push({ source, weight: WEIGHTS.max, isInverted: false })
+            return
+        }
+        const { limits, isInverted } = key === 'wave' ? reachFrom(key, 0, 1) : reachFrom(key, settings[key])
+        inputs[key] = { limits, parts: [{ source, weight: WEIGHTS.max, isInverted }] }
+    }
+
+    /** Adds a source to the ones already linked. `from` is the cable being moved. */
+    function link(cable: Cable, from?: Cable) {
+        if (sourcesOf(cable.key).includes(cable.source)) return
+        remember()
+        if (from) unlink(from)
+        plug(cable)
+    }
+
+    /** Keeps the limits or options, and links this source only. */
+    function replace({ key, source }: Cable) {
+        remember()
+        const { inputs, links } = session.value
+        if (isLinkKey(key)) {
+            allow(key)
+            links[key] = [source]
+        }
+        else if (inputs[key]) inputs[key].parts = [{ source, weight: WEIGHTS.max, isInverted: inputs[key].parts[0]?.isInverted ?? false }]
+        else plug({ key, source })
     }
 
     /** Without a source, the choice only changes with the shuffle button. */
     function vary(key: LinkKey) {
         remember()
         allow(key)
-        session.value.links[key] = null
+        session.value.links[key] = []
     }
 
     function fix(key: TargetKey) {
         remember()
-        unlink(key)
+        if (isLinkKey(key)) {
+            session.value.links[key] = []
+            session.value.variations[key] = null
+        }
+        else session.value.inputs[key] = null
     }
 
-    /** Removes nodes by id, with their links, and links by the setting they reach. */
-    function remove(nodes: string[], targets: TargetKey[] = []) {
-        const { inputs, links, settings, sources, effects, positions } = session.value
+    /** Removes nodes by id, with their cables, and other cables. */
+    function remove(nodes: string[], cables: Cable[] = []) {
+        const { settings, sources, effects, positions } = session.value
         const removed = effects.filter(key => nodes.includes(key) && EFFECTS[key].start !== undefined)
-        const linked = [...MOTION_KEYS, ...LINK_KEYS].filter((key) => {
-            const source = isLinkKey(key) ? links[key] : inputs[key]?.source
-            return source && (targets.includes(key) || nodes.includes(source) || removed.some(effect => targetsOf(effect).includes(key)))
-        })
-        if (!removed.length && !linked.length && !sources.some(({ id }) => nodes.includes(id))) return
+        const unplugged = [...MOTION_KEYS, ...LINK_KEYS].flatMap(key => sourcesOf(key).map(source => ({ key, source }))).filter(({ key, source }) =>
+            nodes.includes(source)
+            || cables.some(cable => cable.key === key && cable.source === source)
+            || removed.some(effect => targetsOf(effect).includes(key)))
+        if (!removed.length && !unplugged.length && !sources.some(({ id }) => nodes.includes(id))) return
         remember()
-        linked.forEach(unlink)
+        unplugged.forEach(unlink)
         for (const key of removed.flatMap(effect => EFFECTS[effect].inputs)) if (key !== 'wave') settings[key] = 0
         session.value.sources = sources.filter(({ id }) => !nodes.includes(id))
         session.value.effects = effects.filter(key => !removed.includes(key))
@@ -103,5 +134,5 @@ export const useGraph = createGlobalState(() => {
         for (const id of nodes) if (!session.value.effects.includes(id as EffectKey)) Reflect.deleteProperty(positions, id)
     }
 
-    return { addSource, addEffect, link, vary, fix, remove }
+    return { addSource, addEffect, sourcesOf, link, replace, vary, fix, remove }
 })

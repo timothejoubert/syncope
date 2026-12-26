@@ -6,7 +6,7 @@ import { createChoiceTracker } from '~/utils/track-choices'
 function setUp(source: Source, key: 'shape' | 'palette' = 'shape') {
     const graph = parseGraph(null)
     graph.sources = [source]
-    graph.links[key] = source.id
+    graph.links[key] = [source.id]
     graph.settings.shape = 'taper'
     graph.variations.shape = ['taper', 'circle', 'band']
     graph.variations.palette = [['#000000', '#000000', '#000000'], ['#ffffff', '#ffffff', '#ffffff']]
