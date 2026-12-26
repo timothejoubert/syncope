@@ -48,7 +48,8 @@ Cible Baseline : *Widely available*, avec WebGL2.
 - `presets/*.json` : un preset par fichier : image, options
   des choix reliés, palettes, mouvements, réactivité. En développement, « Enregistrer » y écrit
   (`vite/presets.ts`) ; en production, la liste est en lecture seule. Supprimer
-  un preset = supprimer son fichier.
+  un preset = supprimer son fichier. `presets/order.txt` garde leur ordre, un nom
+  de fichier par ligne ; ceux qui n'y sont pas viennent à la fin.
 - `src/utils/modulate.ts` : calcule ce qu'envoie chaque source, puis la valeur
   affichée. Un réglage relié ignore sa propre valeur ; le tirage dépend de la
   graine, donc un même preset redonne la même image.

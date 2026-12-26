@@ -2,10 +2,13 @@ import { readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import type { Connect, Plugin, ViteDevServer } from 'vite'
 import { slugify } from '../src/utils/slugify.ts'
+import { sortByOrder } from '../src/utils/sort-by-order.ts'
 
 const MODULE = 'virtual:presets'
 const RESOLVED = `\0${MODULE}`
 const MAX_LENGTH = 100_000
+/** One file name per line, without its extension. Not JSON, so no preset name can collide with it. */
+const ORDER = 'order.txt'
 
 async function readBody(request: Connect.IncomingMessage) {
     let body = ''
@@ -17,7 +20,7 @@ async function readBody(request: Connect.IncomingMessage) {
 }
 
 /**
- * Reads the presets of a folder, and saves or deletes them there from the development server.
+ * Reads the presets of a folder, and saves, sorts or deletes them there from the development server.
  * A virtual module instead of `import.meta.glob`: saving must not reload the page, which would stop the microphone.
  */
 export function presets(directory: string): Plugin {
@@ -32,8 +35,10 @@ export function presets(directory: string): Plugin {
         resolveId: id => id === MODULE ? RESOLVED : undefined,
         async load(id) {
             if (id !== RESOLVED) return
-            const files = (await readdir(directory)).filter(file => file.endsWith('.json')).sort()
-            const contents = await Promise.all(files.map(file => readFile(path.join(directory, file), 'utf8')))
+            const files = await readdir(directory)
+            const order = files.includes(ORDER) ? (await readFile(path.join(directory, ORDER), 'utf8')).split('\n') : []
+            const names = files.filter(file => file.endsWith('.json')).map(file => path.basename(file, '.json'))
+            const contents = await Promise.all(sortByOrder(names, order).map(name => readFile(path.join(directory, `${name}.json`), 'utf8')))
             return `export default [${contents.join(',')}]`
         },
         configureServer(server) {
@@ -42,17 +47,22 @@ export function presets(directory: string): Plugin {
             })
             server.middlewares.use('/__presets', async (request, response) => {
                 // The JSON type makes browsers ask permission first, so another site cannot write here.
-                const isAllowed = ['PUT', 'DELETE'].includes(request.method ?? '') && request.headers['content-type'] === 'application/json'
+                const isAllowed = ['PUT', 'DELETE', 'POST'].includes(request.method ?? '') && request.headers['content-type'] === 'application/json'
                 try {
-                    const preset = isAllowed && await readBody(request)
-                    const slug = typeof preset?.label === 'string' && slugify(preset.label)
-                    if (slug) {
-                        const file = path.join(directory, `${slug}.json`)
-                        if (request.method === 'DELETE') await rm(file)
-                        else await writeFile(file, `${JSON.stringify(preset, null, 4)}\n`)
+                    const body = isAllowed && await readBody(request)
+                    const order = request.method === 'POST' && Array.isArray(body) && body.every(name => typeof name === 'string' && name === slugify(name)) && body
+                    const slug = request.method !== 'POST' && typeof body?.label === 'string' && slugify(body.label)
+                    if (order) {
+                        await writeFile(path.join(directory, ORDER), `${order.join('\n')}\n`)
                         refresh(server)
                     }
-                    response.statusCode = slug ? 204 : 400
+                    else if (slug) {
+                        const file = path.join(directory, `${slug}.json`)
+                        if (request.method === 'DELETE') await rm(file)
+                        else await writeFile(file, `${JSON.stringify(body, null, 4)}\n`)
+                        refresh(server)
+                    }
+                    response.statusCode = order || slug ? 204 : 400
                 }
                 catch (cause) {
                     server.config.logger.error(String(cause))

@@ -1,15 +1,17 @@
 <script setup lang="ts">
-import { nextTick, ref, useTemplateRef } from 'vue'
+import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import { usePresets } from '~/composables/use-presets'
 
 const MARGIN = 8
 
-const { status, save, rename, duplicate, remove } = usePresets()
+const { presets, status, save, rename, duplicate, remove, move } = usePresets()
+const emit = defineEmits<{ move: [index: number] }>()
 
 const dialog = useTemplateRef('dialog')
 const label = ref('')
 const name = ref('')
 const step = ref<'actions' | 'rename' | 'replace' | 'remove'>('actions')
+const index = computed(() => presets.value.findIndex(preset => preset.label === label.value))
 const position = ref({ left: '0px', top: '0px' })
 
 // A modal dialog rather than a popover, which is not widely available yet.
@@ -40,6 +42,11 @@ async function go(next: typeof step.value) {
 
 async function run(action: Promise<boolean>) {
     if (await action) close()
+}
+
+/** The menu stays open, to move by several places. */
+async function shift(step: number) {
+    if (await move(index.value, index.value + step)) emit('move', index.value)
 }
 
 function submit() {
@@ -81,6 +88,26 @@ defineExpose({ open })
             >
                 Dupliquer
             </button>
+            <button
+                type="button"
+                :aria-disabled="index <= 0"
+                @click="shift(-1)"
+            >
+                Déplacer à gauche
+            </button>
+            <button
+                type="button"
+                :aria-disabled="index >= presets.length - 1"
+                @click="shift(1)"
+            >
+                Déplacer à droite
+            </button>
+            <p
+                role="status"
+                :class="$style.status"
+            >
+                Place {{ index + 1 }} sur {{ presets.length }}
+            </p>
             <button
                 type="button"
                 @click="go('replace')"
@@ -168,6 +195,13 @@ defineExpose({ open })
 
         &:hover {
             background: $color-surface;
+        }
+
+        // Not `disabled`, which would drop the focus on reaching an end.
+        &[aria-disabled='true'] {
+            background: none;
+            color: $color-muted;
+            cursor: default;
         }
 
         &:focus-visible {

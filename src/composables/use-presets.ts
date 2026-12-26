@@ -23,12 +23,14 @@ export const usePresets = createGlobalState(() => {
         return preset && contentOf(preset) !== contentOf(session.value)
     })
 
-    async function send(method: 'PUT' | 'DELETE', preset: object) {
-        const body = JSON.stringify(preset)
+    async function send(method: 'PUT' | 'DELETE' | 'POST', content: object) {
+        const body = JSON.stringify(content)
         const response = await fetch('/__presets', { method, headers: { 'content-type': 'application/json' }, body }).catch(() => null)
         if (!response?.ok) status.value = 'Rien n’a été changé : le serveur de développement ne répond pas.'
         return !!response?.ok
     }
+
+    const saveOrder = () => send('POST', presets.value.map(preset => slugify(preset.label)))
 
     function isNamed(label: string) {
         if (slugify(label)) return true
@@ -45,7 +47,10 @@ export const usePresets = createGlobalState(() => {
         if (!await send('PUT', preset)) return false
         const index = indexOf(label)
         if (index >= 0) presets.value[index] = preset
-        else presets.value.push(preset)
+        else {
+            presets.value.push(preset)
+            await saveOrder()
+        }
         session.value.label = label
         status.value = `« ${label} » enregistré.`
         return true
@@ -67,6 +72,7 @@ export const usePresets = createGlobalState(() => {
         if (!await send('PUT', renamed)) return false
         presets.value[index] = renamed
         if (session.value.label === former) session.value.label = label
+        if (!isSameFile) await saveOrder()
         if (!isSameFile && !await send('DELETE', { label: former })) {
             status.value = `« ${label} » enregistré, mais l’ancien fichier « ${former} » n’a pas pu être supprimé.`
             return true
@@ -84,6 +90,7 @@ export const usePresets = createGlobalState(() => {
         const copy = parseGraph(JSON.parse(JSON.stringify({ ...preset, label })))
         if (!await send('PUT', copy)) return false
         presets.value.splice(index + 1, 0, copy)
+        await saveOrder()
         status.value = `« ${label} » créé.`
         return true
     }
@@ -91,9 +98,22 @@ export const usePresets = createGlobalState(() => {
     async function remove(label: string) {
         if (!await send('DELETE', { label })) return false
         presets.value.splice(indexOf(label), 1)
+        await saveOrder()
         status.value = `« ${label} » supprimé.`
         return true
     }
 
-    return { presets, status, isExisting, isModified, save, rename, duplicate, remove, canSave: import.meta.env.DEV }
+    async function move(from: number, to: number) {
+        const former = presets.value
+        const preset = former[from]
+        if (!preset || !former[to]) return false
+        const moved = former.filter(other => other !== preset)
+        moved.splice(to, 0, preset)
+        presets.value = moved
+        if (await saveOrder()) return true
+        presets.value = former
+        return false
+    }
+
+    return { presets, status, isExisting, isModified, save, rename, duplicate, remove, move, canSave: import.meta.env.DEV }
 })

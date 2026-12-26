@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { useTemplateRef, watch } from 'vue'
+import { computed, nextTick, useTemplateRef, watch } from 'vue'
+import { useDragOrder } from '~/composables/use-drag-order'
 import { usePresets } from '~/composables/use-presets'
 import { useSession } from '~/composables/use-session'
 import { atRest } from '~/utils/modulate'
@@ -8,14 +9,23 @@ import VPresetMenu from '~/components/VPresetMenu.vue'
 import VSavePreset from '~/components/VSavePreset.vue'
 
 const { session, load } = useSession()
-const { presets, status, isModified, canSave } = usePresets()
+const { presets, status, isModified, move, canSave } = usePresets()
 const menu = useTemplateRef('menu')
 const list = useTemplateRef('list')
+const { drag, onPointerdown } = useDragOrder(list, move)
+
+// Computed once, so dragging does not paint every thumbnail again.
+const items = computed(() => presets.value.map(preset => ({ preset, settings: atRest(preset) })))
 
 // The row scrolls: a preset just opened, saved or renamed comes into view.
 watch(() => session.value.label, () => {
     list.value?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
 }, { flush: 'post' })
+
+async function reveal(index: number) {
+    await nextTick()
+    list.value?.children[index]?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+}
 
 function openBelow(label: string, { currentTarget }: Event) {
     const { left, bottom } = (currentTarget as HTMLElement).getBoundingClientRect()
@@ -37,19 +47,22 @@ function openBelow(label: string, { currentTarget }: Event) {
         </div>
         <ul
             ref="list"
-            :class="$style.list"
+            :class="[$style.list, drag && $style.dragging]"
+            :style="{ '--marker': drag?.marker == null ? undefined : `${drag.marker}px` }"
         >
             <li
-                v-for="preset in presets"
+                v-for="({ preset, settings }, index) in items"
                 :key="preset.label"
-                :class="$style.item"
+                :class="[$style.item, drag?.from === index && $style.dragged]"
+                :style="{ translate: drag?.from === index ? `${drag.shift}px` : undefined }"
+                @pointerdown="canSave && onPointerdown($event, index)"
                 @contextmenu="canSave && ($event.preventDefault(), menu?.open(preset.label, $event.clientX, $event.clientY))"
             >
                 <VPresetButton
                     :class="$style.preset"
                     :label="preset.label"
                     :title="preset.label"
-                    :settings="atRest(preset)"
+                    :settings="settings"
                     :aria-current="preset.label === session.label || undefined"
                     @click="load(preset)"
                 />
@@ -75,6 +88,7 @@ function openBelow(label: string, { currentTarget }: Event) {
         <VPresetMenu
             v-if="canSave"
             ref="menu"
+            @move="reveal"
         />
     </section>
 </template>
@@ -119,6 +133,7 @@ function openBelow(label: string, { currentTarget }: Event) {
 }
 
 .list {
+    position: relative;
     display: grid;
     padding: 0.4rem;
 
@@ -130,8 +145,34 @@ function openBelow(label: string, { currentTarget }: Event) {
     overflow-x: auto;
 }
 
+.dragging {
+    cursor: grabbing;
+
+    * {
+        cursor: inherit;
+    }
+
+    // Where the preset will go. Off the row when dropping changes nothing.
+    &::after {
+        position: absolute;
+        z-index: 2;
+        top: 0.4rem;
+        bottom: 0.4rem;
+        left: calc(var(--marker, -1rem) - 1.5px);
+        width: 3px;
+        background: currentcolor;
+        content: '';
+        pointer-events: none;
+    }
+}
+
 .item {
     position: relative;
+}
+
+.dragged {
+    z-index: 1;
+    background: $color-ground;
 }
 
 .more {
