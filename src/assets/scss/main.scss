@@ -57,6 +57,11 @@ input[type='number'] {
     font: inherit;
 }
 
+// Only a text with an explanation says so.
+:is(label, p, span)[title] {
+    cursor: help;
+}
+
 button {
     cursor: pointer;
 

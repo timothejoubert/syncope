@@ -34,7 +34,6 @@ const linked = computed(() => {
             :class="$style.connector"
         />
         <span
-            :class="$style.label"
             :title="TARGET_HINTS[name]"
         >
             {{ label }}
@@ -82,9 +81,8 @@ const linked = computed(() => {
     left: -1rem;
 }
 
-.label {
+.root > [title] {
     width: fit-content;
-    cursor: help;
 }
 
 .value {

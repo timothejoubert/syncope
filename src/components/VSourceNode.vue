@@ -74,19 +74,21 @@ function setEvery({ target }: Event) {
         <!-- The source is the session's own object: its controls edit it in place. -->
         <!-- eslint-disable vue/no-mutating-props -->
         <template v-if="source.type === 'sound'">
-            <select
-                v-model="source.signal"
-                aria-label="Signal"
+            <label
+                :class="$style.field"
                 :title="SIGNAL_HINTS[source.signal]"
             >
-                <option
-                    v-for="(signal, key) in SIGNALS"
-                    :key="key"
-                    :value="key"
-                >
-                    {{ signal.label }}
-                </option>
-            </select>
+                Signal
+                <select v-model="source.signal">
+                    <option
+                        v-for="(signal, key) in SIGNALS"
+                        :key="key"
+                        :value="key"
+                    >
+                        {{ signal.label }}
+                    </option>
+                </select>
+            </label>
             <div>
                 <VLimits
                     v-model="source.thresholds"
@@ -128,20 +130,25 @@ function setEvery({ target }: Event) {
             </template>
         </template>
         <template v-else-if="source.type === 'rhythm'">
-            <select
-                v-model="source.curve"
-                aria-label="Courbe"
+            <label
+                :class="$style.field"
                 :title="CURVE_HINTS[source.curve]"
             >
-                <option
-                    v-for="(name, key) in CURVES"
-                    :key="key"
-                    :value="key"
-                >
-                    {{ name }}
-                </option>
-            </select>
-            <label title="Le nombre de temps entre deux départs">
+                Courbe
+                <select v-model="source.curve">
+                    <option
+                        v-for="(name, key) in CURVES"
+                        :key="key"
+                        :value="key"
+                    >
+                        {{ name }}
+                    </option>
+                </select>
+            </label>
+            <label
+                :class="$style.field"
+                title="Le nombre de temps entre deux départs"
+            >
                 Cycle
                 <select v-model="source.beats">
                     <option
@@ -184,6 +191,13 @@ function setEvery({ target }: Event) {
 </template>
 
 <style lang="scss" module>
+.field {
+    display: grid;
+    align-items: center;
+    gap: 0.5rem;
+    grid-template-columns: 3.25rem 1fr;
+}
+
 .seconds {
     font-variant-numeric: tabular-nums;
 }
