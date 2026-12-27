@@ -49,7 +49,9 @@ Cible Baseline : *Widely available*, avec WebGL2.
   elles dépendent de la musique et de la pièce.
 - `src/composables/use-tempo.ts` : le tempo des sources Rythme, détecté ou tapé.
   N'écoute que si le graphe en contient une. `src/utils/beat-clock.ts` compte les
-  temps seule et se recale sur la musique, sans jamais reculer d'un temps.
+  temps seule et se recale sur la musique. La détection trouve le tempo, mais se
+  place souvent à contretemps ou sur un autre temps de la mesure : taper à partir
+  du premier temps fixe la place, et elle ne fait plus qu'ajuster.
 - `src/composables/use-detection.ts` : tempo, mesures, sections et drops, avec
   `src/vendor/beatsense/` (copie compilée, ne pas la modifier ; voir son
   README). `realtime-bpm-analyzer` ne sert qu'à contrôler le tempo.

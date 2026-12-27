@@ -180,6 +180,11 @@ Ce qu'envoie une source Rythme pendant un cycle : une impulsion, qui frappe au
 départ et retombe en un temps ; une rampe, qui monte jusqu'au départ suivant ; un
 sinus, qui culmine au milieu.
 
+**Calage** :
+Le placement du premier temps de la mesure, tapé à la main. Il l'emporte sur la
+détection.
+_À éviter_ : synchro
+
 **Mesure** :
 Un groupe de quatre temps.
 

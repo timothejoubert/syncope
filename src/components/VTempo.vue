@@ -5,8 +5,9 @@ import { useTempo } from '~/composables/use-tempo'
 const { tempo, tap, release } = useTempo()
 
 const state = computed(() => {
-    if (tempo.origin === 'none' && tempo.hasFailed) return 'détection indisponible'
-    return { none: 'non détecté', detected: 'détecté', tapped: 'tapé' }[tempo.origin]
+    if (tempo.isDetected) return tempo.isPlaced ? 'détecté, calé' : 'détecté'
+    if (tempo.isPlaced) return 'tapé'
+    return tempo.hasFailed ? 'détection indisponible' : 'non détecté'
 })
 </script>
 
@@ -20,18 +21,18 @@ const state = computed(() => {
         <button
             type="button"
             aria-keyshortcuts="T"
-            title="Tape au moins deux fois, en rythme"
+            title="Tape les temps d’une mesure, en commençant par le premier"
             @pointerdown.left="tap"
             @click="$event.detail === 0 && tap()"
         >
-            Taper le tempo (T)
+            Taper à partir du 1 (T)
         </button>
         <button
-            v-if="tempo.origin === 'tapped'"
+            v-if="tempo.isPlaced"
             type="button"
             @click="release"
         >
-            Suivre la musique
+            Oublier le calage
         </button>
     </div>
 </template>

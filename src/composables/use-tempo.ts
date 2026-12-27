@@ -10,13 +10,14 @@ export const useTempo = createGlobalState(() => {
     const { capture } = useMicrophone()
     const { session } = useSession()
     const clock = createBeatClock()
-    const tempo = reactive({ bpm: clock.bpm, origin: 'none' as 'none' | 'detected' | 'tapped', hasFailed: false })
+    const tempo = reactive({ bpm: clock.bpm, isDetected: false, isPlaced: false, hasFailed: false })
+    const update = (isDetected: boolean) => Object.assign(tempo, { bpm: Math.round(clock.bpm), isDetected, isPlaced: clock.isPlaced })
 
     // Listening for the beat is costly: only while a source needs it.
     const heard = computed(() => session.value.sources.some(({ type }) => type === 'rhythm') ? capture.value : undefined)
 
     watch(heard, async (active, _, onCleanup) => {
-        if (tempo.origin === 'detected') tempo.origin = 'none'
+        update(false)
         tempo.hasFailed = false
         if (!active) return
         let stop: (() => void) | undefined
@@ -28,11 +29,10 @@ export const useTempo = createGlobalState(() => {
         try {
             stop = await startBeatsense(active.context, active.source, ({ beatGrid }, time) => {
                 const grid = beatGrid.getState()
-                if (!grid || !isActive || tempo.origin === 'tapped') return
+                if (!grid || !isActive) return
                 const { barInPhrase, beatInBar, lastBeatMs, periodMs } = grid
                 clock.follow((barInPhrase - 1) * 4 + beatInBar - 1 + (time - lastBeatMs) / periodMs, 60000 / periodMs)
-                tempo.bpm = Math.round(clock.bpm)
-                tempo.origin = 'detected'
+                update(!clock.isPlaced || clock.isMatched)
             })
             if (!isActive) stop()
         }
@@ -44,14 +44,13 @@ export const useTempo = createGlobalState(() => {
     }, { immediate: true })
 
     function tap() {
-        if (!clock.tap(performance.now())) return
-        tempo.bpm = Math.round(clock.bpm)
-        tempo.origin = 'tapped'
+        clock.tap(performance.now())
+        update(false)
     }
 
-    /** Back to the music. */
     function release() {
-        tempo.origin = 'none'
+        clock.release()
+        update(false)
     }
 
     return { clock, tempo, tap, release }
