@@ -8,6 +8,9 @@ Conventions : `~/Documents/websites/TIM/home/docs/front-conventions.md`, plus
 `nuxt-conventions.md` pour l'organisation, appliquée sans Nuxt.
 Règles des projets perso : `~/Documents/websites/TIM/home/docs/personal-projects.md`.
 
+Vocabulaire : `GLOSSARY.md`. S'y tenir dans l'interface, la documentation et les
+réponses ; le mettre à jour dès qu'un terme change.
+
 ## Branche `nodes`
 
 Essai d'une interface en nodes, dans un dossier à part (`git worktree`), à

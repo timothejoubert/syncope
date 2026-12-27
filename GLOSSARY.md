@@ -1,0 +1,186 @@
+# Syncope
+
+Un outil qui génère des images à partir de formes simples, répétées et
+déformées, et qui réagissent au son. Ces termes servent dans l'interface, la
+documentation et les échanges.
+
+## Interface
+
+**Preset** :
+Un comportement enregistré : une image, ce qui la fait bouger et comment.
+_À éviter_ : thème, rendu
+
+**Node** :
+Un bloc de l'interface, qui contient soit une source, soit un effet.
+_À éviter_ : module, carte
+
+**Source** :
+Un node qui envoie en continu une valeur de 0 à 1. Trois types : Son, Aléatoire
+et Va-et-vient.
+_À éviter_ : input, modificateur
+
+**Effet** :
+Un node qui regroupe les paramètres d'un même aspect de l'image.
+_À éviter_ : filtre
+
+**Paramètre** :
+Une caractéristique de l'image que l'on peut régler ou relier. C'est soit une
+valeur, soit un choix.
+_À éviter_ : réglage, option
+
+**Valeur** :
+Un paramètre qui se règle au curseur, comme Densité ou Grain.
+
+**Choix** :
+Un paramètre qui prend une option dans une liste, comme Forme ou Palette.
+
+**Option** :
+Un des éléments d'un choix, comme Spirale pour Disposition.
+
+**Câble** :
+Le lien entre une source et un paramètre. Un paramètre peut en recevoir
+plusieurs.
+_À éviter_ : mappage, connexion, routing
+
+**Plage** :
+Le minimum et le maximum entre lesquels une valeur reliée se déplace.
+_À éviter_ : limites, range
+
+**Poids** :
+La part d'une source quand plusieurs sont reliées à la même valeur.
+
+**Inverser** :
+Compter une source à l'envers : quand elle envoie 0, la valeur est au maximum de
+sa plage.
+
+**Hasard** :
+Le tirage de tous les paramètres de l'image en une fois.
+_À éviter_ : aléatoire, qui est une source
+
+## Image
+
+**Motif** :
+La répétition d'une forme sur toute l'image.
+_À éviter_ : pattern
+
+**Forme** :
+Le dessin répété dans chaque cellule.
+
+**Cellule** :
+L'emplacement d'une forme dans la disposition.
+
+**Disposition** :
+La façon dont les cellules se répartissent dans l'image.
+_À éviter_ : trame, grille, qui est une option
+
+**Densité** :
+Le nombre de cellules dans la hauteur de l'image.
+
+**Déformation** :
+Ce qui fait varier les formes d'un endroit à l'autre de l'image.
+
+**Zones** :
+Les endroits de l'image où la déformation est plus ou moins marquée.
+_À éviter_ : champ
+
+**Action** :
+Ce que la déformation fait aux formes : les décaler, les tourner, les réduire.
+_À éviter_ : effet, qui est un node
+
+**Force** :
+L'ampleur de l'action.
+_À éviter_ : amplitude
+
+**Onde** :
+La déformation qui part du centre et s'éloigne en suivant une source.
+
+**Vitesse** :
+L'allure à laquelle les zones, l'onde et les parasites bougent.
+_À éviter_ : tempo, qui appartient à la musique
+
+**Dégradé** :
+Le passage progressif d'une couleur à l'autre dans une forme.
+
+**Grain** :
+Le bruit fin ajouté aux couleurs.
+
+**Tramage** :
+Le rendu des nuances par des points d'une seule couleur, plus ou moins serrés.
+_À éviter_ : trame, dithering
+
+**Parasites** :
+Des bandes horizontales décalées, comme sur un signal vidéo abîmé.
+_À éviter_ : glitch
+
+**Flash** :
+L'image envahie par sa couleur la plus vive.
+
+## Son
+
+**Signal** :
+Ce qu'une source Son écoute : Basses, Médiums, Aigus, Volume ou Attaques.
+_À éviter_ : canal, piste
+
+**Spectre** :
+La répartition du son selon les fréquences, à un instant donné.
+
+**Fréquence** :
+La hauteur d'un son, en hertz (Hz) : basse pour un son grave, haute pour un aigu.
+
+**Groupe** :
+Une partie du spectre : Basses, Médiums ou Aigus.
+_À éviter_ : bande, qui est une forme
+
+**Volume** :
+Le niveau de tout le spectre.
+
+**Attaque** :
+Le moment où un son démarre. Un son tenu n'en a qu'une, à son début.
+_À éviter_ : coup, onset, transitoire
+
+**Seuils** :
+Le minimum et le maximum d'un signal : sous le premier, la source envoie 0 ;
+au-dessus du second, elle envoie 1.
+_À éviter_ : plage, qui appartient au paramètre
+
+**Réactivité** :
+La rapidité avec laquelle les signaux suivent le son.
+_À éviter_ : sensibilité
+
+**Déclenchement** :
+Le moment où une source fait passer un choix à une autre option.
+_À éviter_ : trigger, événement
+
+## Durées et musique
+
+**Durée** :
+Le nombre de secondes que met une source Aléatoire ou Va-et-vient pour un
+trajet.
+_À éviter_ : temps, qui appartient à la musique
+
+**Tempo** :
+La vitesse de la musique, en battements par minute (BPM).
+_À éviter_ : vitesse, qui appartient à l'image
+
+**Temps** :
+Un battement de la musique, celui sur lequel on tape du pied.
+_À éviter_ : beat
+
+**Mesure** :
+Un groupe de quatre temps.
+
+**Phrase** :
+Un groupe de huit mesures, au bout duquel la musique change souvent.
+
+**Section** :
+Une partie d'un morceau : intro, rythme installé, montée, break, drop ou fin.
+
+**Montée** :
+La section où la tension augmente avant un drop.
+_À éviter_ : build-up
+
+**Break** :
+La section où le rythme se retire.
+
+**Drop** :
+Le retour brutal du rythme et des basses.
