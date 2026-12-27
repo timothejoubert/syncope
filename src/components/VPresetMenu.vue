@@ -112,7 +112,7 @@ defineExpose({ open })
                 type="button"
                 @click="go('replace')"
             >
-                Remplacer par le réglage actuel…
+                Remplacer par l’image actuelle…
             </button>
             <button
                 type="button"

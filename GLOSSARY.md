@@ -46,8 +46,9 @@ _À éviter_ : mappage, connexion, routing
 Le minimum et le maximum entre lesquels une valeur reliée se déplace.
 _À éviter_ : limites, range
 
-**Poids** :
-La part d'une source quand plusieurs sont reliées à la même valeur.
+**Part** :
+Ce que pèse une source quand plusieurs sont reliées à la même valeur.
+_À éviter_ : poids
 
 **Inverser** :
 Compter une source à l'envers : quand elle envoie 0, la valeur est au maximum de
