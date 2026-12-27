@@ -11,6 +11,8 @@ const props = defineProps<{
     name: TargetKey
     label: string
     value?: string
+    /** Instead of the explanation of the setting. */
+    hint?: string
 }>()
 
 const { session } = useSession()
@@ -34,7 +36,7 @@ const linked = computed(() => {
             :class="$style.connector"
         />
         <span
-            :title="TARGET_HINTS[name]"
+            :title="hint ?? TARGET_HINTS[name]"
         >
             {{ label }}
             <span

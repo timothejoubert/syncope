@@ -78,14 +78,17 @@ _À éviter_ : trame, grille, qui est une option
 Le nombre de cellules dans la hauteur de l'image.
 
 **Déformation** :
-Ce qui fait varier les formes d'un endroit à l'autre de l'image.
+Ce qui fait varier les formes d'un endroit à l'autre de l'image. Il peut y en
+avoir deux, chacune avec ses zones, son action et sa force.
 
 **Zones** :
 Les endroits de l'image où la déformation est plus ou moins marquée.
 _À éviter_ : champ
 
 **Action** :
-Ce que la déformation fait aux formes : les décaler, les tourner, les réduire.
+Ce que fait la déformation. Elle agit à l'un de trois moments, dans cet ordre :
+sur les cellules (les décaler), sur la forme (la tourner, la réduire), ou sur
+l'affichage (l'inverser, la masquer).
 _À éviter_ : effet, qui est un node
 
 **Force** :
@@ -93,10 +96,15 @@ L'ampleur de l'action.
 _À éviter_ : amplitude
 
 **Onde** :
-La déformation qui part du centre et s'éloigne en suivant une source.
+Ce qui modifie les zones des deux déformations, du centre vers les bords, en
+suivant une source. Elle ne se voit pas sans déformation.
+_À éviter_ : déformation
+
+**Mouvement** :
+Ce qui bouge seul dans l'image : les zones, l'onde et les parasites.
 
 **Vitesse** :
-L'allure à laquelle les zones, l'onde et les parasites bougent.
+L'allure du mouvement.
 _À éviter_ : tempo, qui appartient à la musique
 
 **Dégradé** :

@@ -29,6 +29,13 @@ pas : un preset écrit ici ne s'ouvre pas correctement là-bas. Les
 réactions, les sections et les drops ne sont pas branchés. Vue Flow gère déplacement et
 câbles ; `src/composables/use-graph.ts` porte les changements du graphe.
 
+## Interface et code
+
+Pendant la conception, l'interface reflète la structure du code : un node par bloc
+du shader, et une option qui n'agit pas comme les autres se distingue à l'écran
+(groupe, node à part, explication). Elle sera simplifiée quand l'UX sera
+finalisée, pas avant.
+
 ## Stack
 
 Vue 3 + Vite + TypeScript, sans serveur. Même outillage que `fontimate`.

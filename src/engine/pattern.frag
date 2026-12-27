@@ -1,9 +1,9 @@
 // The version line and the SHAPE_, GRID_, FIELD_ and EFFECT_ constants are added by create-renderer.ts.
 precision highp float;
 uniform vec2 res;
-uniform float px, time, seed, density, amount, gradient, grain, dither, glitch, flash;
+uniform float px, time, seed, density, amount, gradient, grain, dither, glitch, flash, amount2;
 uniform float sound, offset, history[128];
-uniform int shape, grid, field, effect;
+uniform int shape, grid, field, effect, field2, effect2;
 uniform vec3 bg, mid, top;
 out vec4 color;
 
@@ -33,26 +33,45 @@ float echo(float dist) {
 const float TURN = 6.2832;
 vec2 direction(float angle) { return vec2(cos(angle), sin(angle)); }
 
-float restField(vec2 p, vec2 centre) {
-    if (field == FIELD_WAVES) return .5 + .5 * sin(p.x * 5.5 + seed + time * .5 + 1.4 * sin(p.y * 5. + seed * 2. - time * .3));
-    if (field == FIELD_NOISE) return smoothstep(.15, .85, noise(p * 3.2 + seed * 7. + time * .15));
-    if (field == FIELD_DIAGONAL) return .5 + .5 * sin((p.x + p.y) * 9. + seed - time * .6);
-    if (field == FIELD_INTERFERENCE) {
+float restField(int zones, vec2 p, vec2 centre) {
+    if (zones == FIELD_WAVES) return .5 + .5 * sin(p.x * 5.5 + seed + time * .5 + 1.4 * sin(p.y * 5. + seed * 2. - time * .3));
+    if (zones == FIELD_NOISE) return smoothstep(.15, .85, noise(p * 3.2 + seed * 7. + time * .15));
+    if (zones == FIELD_DIAGONAL) return .5 + .5 * sin((p.x + p.y) * 9. + seed - time * .6);
+    if (zones == FIELD_INTERFERENCE) {
         vec2 source = direction(seed) * .45;
         return .5 + .25 * (sin(length(p - centre - source) * 24. - time) + sin(length(p - centre + source) * 24. - time * 1.1));
     }
-    if (field == FIELD_BLOCKS) {
+    if (zones == FIELD_BLOCKS) {
         vec2 block = floor((p - centre) * 5.) + floor(seed * 10.);
         return smoothstep(.3, .7, .5 + .5 * sin(TURN * hash(block) + time * (.4 + hash(block + 9.))));
     }
     return .5 + .5 * cos(length(p - centre) * 13. - time * .8 + seed);
 }
 
-float fieldAt(vec2 p, vec2 centre) {
-    float f = restField(p, centre);
+float fieldAt(int zones, vec2 p, vec2 centre) {
+    float f = restField(zones, p, centre);
     if (sound == 0.) return f;
-    float dist = field == FIELD_WAVES ? abs(p.x - centre.x + .06 * sin(p.y * 5. + seed)) : length(p - centre);
+    float dist = zones == FIELD_WAVES ? abs(p.x - centre.x + .06 * sin(p.y * 5. + seed)) : length(p - centre);
     return mix(f, mix(f * .35, 1., echo(dist)), sound);
+}
+
+// The two deformations. An action is applied at one of three moments: to the cells, to the shape, or to what shows.
+struct Deformation { int zones, action; float amount; };
+Deformation deformationAt(int i) {
+    if (i == 0) return Deformation(field, effect, amount);
+    return Deformation(field2, effect2, amount2);
+}
+
+bool isRotating() { return effect == EFFECT_ROTATION || effect2 == EFFECT_ROTATION; }
+
+// How far the cells slide here.
+float shiftAt(vec2 p, vec2 centre) {
+    float shift = 0.;
+    for (int i = 0; i < 2; i++) {
+        Deformation d = deformationAt(i);
+        if (d.action == EFFECT_SHIFT && d.amount > 0.) shift += d.amount * fieldAt(d.zones, p, centre);
+    }
+    return shift;
 }
 
 vec3 ramp(float t) {
@@ -96,7 +115,7 @@ void main() {
         float ring = floor(r);
         float count = max(6., floor(6.2832 * (ring + .5) * aspect));
         float turn = atan(c.y, c.x) / 6.2832 + .5;
-        if (effect == EFFECT_SHIFT) turn += amount * .4 * fieldAt(centre + vec2(ring * w * 2., 0.), centre);
+        turn += .4 * shiftAt(centre + vec2(ring * w * 2., 0.), centre);
         float a = fract(turn) * count;
         cell = vec2(floor(a), ring);
         l = vec2(fract(a), fract(r)) - .5;
@@ -114,13 +133,13 @@ void main() {
         // from it, not from the angle, so they carry on where the angle starts over.
         float s = ring + .5 + arms * turn;
         float a = aspect * TURN * .5 * s * abs(s) / arms;
-        if (effect == EFFECT_SHIFT) a += amount * .4 * TURN * s * aspect * fieldAt(centre + vec2(s * w * aspect, 0.), centre);
+        a += .4 * TURN * s * aspect * shiftAt(centre + vec2(s * w * aspect, 0.), centre);
         cell = vec2(floor(a), mod(ring, arms));
         l = vec2(fract(a), fract(r - arms * turn)) - .5;
         float reach = sqrt(abs(cell.x + .5) * arms / (aspect * TURN * .5));
         middle = centre + direction(((reach - ring - .5) / arms - .5) * TURN) * reach * w * aspect;
     } else if (grid == GRID_RAYS) {
-        aspect = effect == EFFECT_ROTATION ? 1. : 3.;
+        aspect = isRotating() ? 1. : 3.;
         vec2 c = p - centre;
         float r = max(length(c), 1e-4);
         float count = 2. * floor(density * 1.5);
@@ -130,7 +149,7 @@ void main() {
         // Logarithmic, so cells keep their proportions while they shrink towards the centre.
         float scale = count / TURN / aspect;
         float y = log(r) * scale;
-        if (effect == EFFECT_SHIFT) y += amount * 1.2 * fieldAt(centre + ray * r, centre);
+        y += 1.2 * shiftAt(centre + ray * r, centre);
         cell = vec2(col, floor(y));
         l = vec2(fract(a), fract(y)) - .5;
         middle = centre + ray * exp((cell.y + .5) / scale);
@@ -138,37 +157,47 @@ void main() {
         // Cells thinner than two pixels would only flicker.
         visible = smoothstep(1.5, 2.5, unit * size.y * px);
     } else {
-        aspect = grid == GRID_COLUMNS && effect != EFFECT_ROTATION ? 6. : 1.;
+        aspect = grid == GRID_COLUMNS && !isRotating() ? 6. : 1.;
         // Counted from the centre, so a density driven by sound zooms instead of sliding.
         vec2 c = (p - centre) / w;
         float col = floor(c.x);
         float y = c.y / aspect;
         if (grid == GRID_STAGGERED) y += .5 * mod(col, 2.);
         // Evaluated along the column, so neighbouring cells stretch and squeeze.
-        if (effect == EFFECT_SHIFT) y += amount * (aspect > 1. ? 1.2 : 3.) * fieldAt(vec2(centre.x + (col + .5) * w, p.y * .6), centre);
+        y += (aspect > 1. ? 1.2 : 3.) * shiftAt(vec2(centre.x + (col + .5) * w, p.y * .6), centre);
         cell = vec2(col, floor(y));
         l = vec2(fract(c.x), fract(y)) - .5;
         middle = centre + vec2(col + .5, (cell.y + .5) * aspect) * w;
     }
 
-    float f = mix(1., fieldAt(middle, centre), amount);
-    if (effect == EFFECT_LENGTH) l.y /= mix(.12, 1., f);
-    if (effect == EFFECT_THICKNESS) l.x /= mix(.12, 1., f);
-    if (effect == EFFECT_ROTATION) {
-        float a = f * 3.1416;
-        vec2 v = vec2(l.x, l.y * aspect) * 1.25;
-        v = mat2(cos(a), sin(a), -sin(a), cos(a)) * v;
-        l = vec2(v.x, v.y / aspect);
+    bool isNegative = false;
+    float reached[2];
+    for (int i = 0; i < 2; i++) {
+        Deformation d = deformationAt(i);
+        float f = d.amount > 0. ? mix(1., fieldAt(d.zones, middle, centre), d.amount) : 1.;
+        reached[i] = f;
+        if (d.action == EFFECT_LENGTH) l.y /= mix(.12, 1., f);
+        if (d.action == EFFECT_THICKNESS) l.x /= mix(.12, 1., f);
+        if (d.action == EFFECT_SIZE) l /= mix(.12, 1., f);
+        if (d.action == EFFECT_ROTATION) {
+            float a = f * 3.1416;
+            vec2 v = vec2(l.x, l.y * aspect) * 1.25;
+            v = mat2(cos(a), sin(a), -sin(a), cos(a)) * v;
+            l = vec2(v.x, v.y / aspect);
+        }
+        // Wrapped, so what leans out of a cell comes back from its neighbour.
+        if (d.action == EFFECT_TILT) {
+            float x = l.x + (1. - f) * 2. * l.y + .5;
+            cell.x += floor(x);
+            l.x = fract(x) - .5;
+        }
     }
-    if (effect == EFFECT_SIZE) l /= mix(.12, 1., f);
-    // Wrapped, so what leans out of a cell comes back from its neighbour.
-    if (effect == EFFECT_TILT) {
-        float x = l.x + (1. - f) * 2. * l.y + .5;
-        cell.x += floor(x);
-        l.x = fract(x) - .5;
+    for (int i = 0; i < 2; i++) {
+        int action = deformationAt(i).action;
+        // Twice negative is positive again.
+        if (action == EFFECT_NEGATIVE && reached[i] < .6) isNegative = !isNegative;
+        if (action == EFFECT_VANISH) visible *= step(hash(cell + seed) * .7 + .1, reached[i]);
     }
-    bool isNegative = effect == EFFECT_NEGATIVE && f < .6;
-    if (effect == EFFECT_VANISH) visible *= step(hash(cell + seed) * .7 + .1, f);
 
     float t = l.y + .5;
     vec2 v = vec2(l.x, l.y * aspect);

@@ -37,7 +37,7 @@ describe('parseGraph', () => {
         ])
         expect(inputs.amount).toEqual({ limits: [0, 1], parts: [{ source: 'bass', weight: 1, isInverted: true }] })
         expect(inputs.dither?.parts[0]?.source).toBe('bass')
-        expect(effects).toEqual(['pattern', 'color', 'deformation', 'matter', 'glitch'])
+        expect(effects).toEqual(['pattern', 'deformation', 'wave', 'motion', 'color', 'matter', 'glitch'])
     })
 
     it('gathers grain and dithering, and lays the graph out again', () => {
@@ -49,9 +49,15 @@ describe('parseGraph', () => {
             inputs: { grain: { limits: [0, 1], source: 'a' } },
             positions: { pattern: { x: 1, y: 2 }, grain: { x: 3, y: 4 } },
         })
-        expect(effects).toEqual(['pattern', 'color', 'matter'])
+        expect(effects).toEqual(['pattern', 'wave', 'motion', 'color', 'matter'])
         expect(inputs.grain?.parts[0]?.source).toBe('a')
         expect(positions).toEqual({})
+    })
+
+    it('gives the wave and the speed of a saved deformation their own nodes, under it', () => {
+        const { effects, positions } = parseGraph({ version: 5, effects: ['pattern', 'color', 'deformation', 'matter'], positions: { deformation: { x: 100, y: 50 } } })
+        expect(effects).toEqual(['pattern', 'deformation', 'wave', 'motion', 'color', 'matter'])
+        expect(positions).toEqual({ deformation: { x: 100, y: 50 }, wave: { x: 100, y: 320 }, motion: { x: 100, y: 480 } })
     })
 
     it('reads its own output back', () => {

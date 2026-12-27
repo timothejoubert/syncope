@@ -4,7 +4,7 @@ import { parseGraph } from '~/utils/parse-graph'
 import { randomSettings } from '~/utils/random-settings'
 
 // Version 5: older sessions come with sound already linked.
-const all = parseGraph({ version: 5, settings: { ...DEFAULT_SETTINGS, dither: 1, glitch: 1, flash: 1 } })
+const all = parseGraph({ version: 5, settings: { ...DEFAULT_SETTINGS, dither: 1, glitch: 1, flash: 1, amount2: 1 } })
 
 describe('randomSettings', () => {
     it('only draws valid settings', () => {
@@ -29,6 +29,7 @@ describe('randomSettings', () => {
         const settings = randomSettings(graph, () => 0.999999)
         expect(settings.density).toBe(DEFAULT_SETTINGS.density)
         expect(settings.glitch).toBe(0)
+        expect(settings.effect2).toBe(DEFAULT_SETTINGS.effect2)
         expect(settings.grain).toBe(1)
     })
 

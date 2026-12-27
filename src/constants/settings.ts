@@ -3,6 +3,17 @@ import { PALETTES, type Palette } from '~/constants/palettes'
 // Single description of every setting: controls, random draws, motions,
 // saved sessions and shader constants all derive from it.
 
+const ZONES = { waves: 'Ondes', noise: 'Nuages', radial: 'Cercles', diagonal: 'Diagonales', interference: 'Interférences', blocks: 'Blocs' } as const
+const ACTIONS = { shift: 'Décalage', length: 'Longueur', thickness: 'Épaisseur', size: 'Taille', rotation: 'Rotation', tilt: 'Inclinaison', negative: 'Négatif', vanish: 'Disparition' } as const
+type Action = keyof typeof ACTIONS
+
+/** The three moments when the shader applies an action, in its order. */
+export const ACTION_STAGES: { label: string, options: Action[] }[] = [
+    { label: 'Cellules', options: ['shift'] },
+    { label: 'Forme', options: ['length', 'thickness', 'size', 'rotation', 'tilt'] },
+    { label: 'Affichage', options: ['negative', 'vanish'] },
+]
+
 // The shader reads each option as its position in the list (`SHAPE_TAPER`, `SHAPE_LINE`…).
 export const CHOICES = {
     shape: {
@@ -15,11 +26,20 @@ export const CHOICES = {
     },
     field: {
         label: 'Zones',
-        options: { waves: 'Ondes', noise: 'Nuages', radial: 'Cercles', diagonal: 'Diagonales', interference: 'Interférences', blocks: 'Blocs' },
+        options: ZONES,
     },
     effect: {
         label: 'Action',
-        options: { shift: 'Décalage', length: 'Longueur', thickness: 'Épaisseur', rotation: 'Rotation', vanish: 'Disparition', size: 'Taille', tilt: 'Inclinaison', negative: 'Négatif' },
+        options: ACTIONS,
+    },
+    // The second deformation. Numbered, since the first ones are in the presets.
+    field2: {
+        label: 'Zones',
+        options: ZONES,
+    },
+    effect2: {
+        label: 'Action',
+        options: ACTIONS,
     },
 } as const
 
@@ -44,6 +64,8 @@ export const RANGES = {
     glitch: range({ label: 'Parasites', group: 'matter', min: 0, max: 1, step: 0.01, initial: 0 }),
     flash: range({ label: 'Flash', group: 'matter', min: 0, max: 1, step: 0.01, initial: 0 }),
     speed: range({ label: 'Vitesse', group: 'pattern', min: 0, max: 3, step: 0.05, initial: 1 }),
+    // Zero until its node is added.
+    amount2: range({ label: 'Force', group: 'pattern', min: 0, max: 1, step: 0.01, initial: 0 }),
 }
 
 export type ChoiceKey = keyof typeof CHOICES
@@ -66,6 +88,8 @@ export const DEFAULT_SETTINGS: Settings = {
     grid: 'columns',
     field: 'waves',
     effect: 'shift',
+    field2: 'noise',
+    effect2: 'size',
     palette: PALETTES.blue,
     seed: 1.7,
     ...Object.fromEntries(RANGE_KEYS.map(key => [key, RANGES[key].initial])) as Record<RangeKey, number>,

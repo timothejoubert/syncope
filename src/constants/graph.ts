@@ -77,11 +77,15 @@ interface Effect {
 
 const effect = (settings: Effect) => settings
 
+/** One node per part of the shader. */
 export const EFFECTS = {
     pattern: effect({ label: 'Motif', choices: ['shape', 'grid'], inputs: ['density'] }),
+    deformation: effect({ label: 'Déformation 1', choices: ['field', 'effect'], inputs: ['amount'], start: { amount: RANGES.amount.initial } }),
+    deformation2: effect({ label: 'Déformation 2', choices: ['field2', 'effect2'], inputs: ['amount2'], start: { amount2: RANGES.amount.initial } }),
+    // Changes the zones of both deformations: it shows nothing without one.
+    wave: effect({ label: 'Onde', choices: [], inputs: ['wave'] }),
+    motion: effect({ label: 'Mouvement', choices: [], inputs: ['speed'] }),
     color: effect({ label: 'Couleur', choices: ['palette'], inputs: ['gradient'] }),
-    // The wave travels through the field: it shows nothing without a deformation.
-    deformation: effect({ label: 'Déformation', choices: ['field', 'effect'], inputs: ['amount', 'wave', 'speed'], start: { amount: RANGES.amount.initial } }),
     matter: effect({ label: 'Matière', choices: [], inputs: ['grain', 'dither'] }),
     glitch: effect({ label: 'Parasites', choices: [], inputs: ['glitch'], start: { glitch: 0.5 } }),
     flash: effect({ label: 'Flash', choices: [], inputs: ['flash'], start: { flash: 0.3 } }),
@@ -89,6 +93,8 @@ export const EFFECTS = {
 export type EffectKey = keyof typeof EFFECTS
 export const targetsOf = (key: EffectKey): TargetKey[] => [...EFFECTS[key].choices, ...EFFECTS[key].inputs]
 export const EFFECT_KEYS = keysOf(EFFECTS)
+/** Tells apart settings with the same name in two nodes. */
+export const effectOf = (key: TargetKey) => EFFECT_KEYS.find(effect => targetsOf(effect).includes(key))
 
 /** Random sources made from a setting reuse its position as path, so new ones start after. */
 export const FIRST_FREE_PATH = RANGE_KEYS.length

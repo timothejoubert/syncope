@@ -1,9 +1,9 @@
 import { createGlobalState } from '@vueuse/core'
 import { useCollapsed } from '~/composables/use-collapsed'
 import { useSession } from '~/composables/use-session'
-import { EFFECTS, FIRST_FREE_PATH, isLinkKey, LINK_KEYS, soundSource, targetsOf, WEIGHTS, type Cable, type EffectKey, type LinkKey, type Position, type Source, type SourceType, type TargetKey } from '~/constants/graph'
+import { EFFECT_KEYS, EFFECTS, FIRST_FREE_PATH, isLinkKey, LINK_KEYS, soundSource, targetsOf, WEIGHTS, type Cable, type EffectKey, type LinkKey, type Position, type Source, type SourceType, type TargetKey } from '~/constants/graph'
 import { MOTION_KEYS, reachFrom, SECONDS } from '~/constants/motions'
-import { keysOf } from '~/constants/settings'
+import { DEFAULT_SETTINGS, keysOf } from '~/constants/settings'
 import { openVariations, withPalette } from '~/utils/variations'
 
 /** Changes to the graph. Each one can be undone. */
@@ -36,7 +36,8 @@ export const useGraph = createGlobalState(() => {
         const { settings, effects, positions } = session.value
         Object.assign(settings, EFFECTS[key].start)
         positions[key] = position
-        effects.push(key)
+        // In the order of the shader, which the layout follows.
+        session.value.effects = EFFECT_KEYS.filter(effect => effect === key || effects.includes(effect))
         return key
     }
 
@@ -101,6 +102,8 @@ export const useGraph = createGlobalState(() => {
         remember()
         unplugged.forEach(unlink)
         for (const key of removed.flatMap(effect => keysOf(EFFECTS[effect].start ?? {}))) settings[key] = 0
+        // Some actions show even at zero.
+        for (const key of removed.flatMap(effect => EFFECTS[effect].choices)) Object.assign(settings, { [key]: DEFAULT_SETTINGS[key] })
         session.value.sources = sources.filter(({ id }) => !nodes.includes(id))
         session.value.effects = effects.filter(key => !removed.includes(key))
         // A node added later may take the same id, and should open.

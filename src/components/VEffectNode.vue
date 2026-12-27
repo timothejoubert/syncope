@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Handle, Position } from '@vue-flow/core'
+import { useSession } from '~/composables/use-session'
 import { EFFECTS, targetsOf, type EffectKey } from '~/constants/graph'
 import VChoiceSetting from '~/components/VChoiceSetting.vue'
 import VInput from '~/components/VInput.vue'
@@ -12,6 +13,8 @@ defineProps<{
 }>()
 
 defineEmits<{ remove: [] }>()
+
+const { session } = useSession()
 </script>
 
 <template>
@@ -38,6 +41,9 @@ defineEmits<{ remove: [] }>()
             :key="key"
             :name="key"
         />
+        <p v-if="name === 'wave' && !session.effects.some(effect => effect.startsWith('deformation'))">
+            Sans effet : aucune déformation à modifier.
+        </p>
         <!-- Reduced, the node has no inputs to aim at: it only holds the ends of its cables. -->
         <template #connectors="{ isCollapsed }">
             <template v-if="isCollapsed">

@@ -1,6 +1,6 @@
 import { EFFECTS } from '~/constants/graph'
 import { PALETTES } from '~/constants/palettes'
-import { CHOICE_KEYS, CHOICES, keysOf, RANGES, SEED_MAX, type RangeKey, type Settings } from '~/constants/settings'
+import { CHOICES, keysOf, RANGES, SEED_MAX, type RangeKey, type Settings } from '~/constants/settings'
 import type { GraphSession } from '~/utils/parse-graph'
 
 type Graph = Pick<GraphSession, 'settings' | 'variations' | 'palettes' | 'inputs' | 'effects'>
@@ -16,9 +16,10 @@ export function randomSettings({ settings, variations, palettes, inputs, effects
         return Number((min + Math.round(random() * (max - min) / step) * step).toFixed(2))
     }
     const free = effects.flatMap(effect => EFFECTS[effect].inputs).filter(key => key !== 'wave').filter(key => !inputs[key])
+    const choices = effects.flatMap(effect => EFFECTS[effect].choices).filter(key => key !== 'palette')
     return {
         ...settings,
-        ...Object.fromEntries(CHOICE_KEYS.map(key => [key, pick<string>(variations[key] ?? keysOf(CHOICES[key].options), settings[key])])),
+        ...Object.fromEntries(choices.map(key => [key, pick<string>(variations[key] ?? keysOf(CHOICES[key].options), settings[key])])),
         ...Object.fromEntries(free.map(key => [key, draw(key)])),
         palette: pick(variations.palette ?? [...Object.values(PALETTES), ...palettes], settings.palette),
         seed: random() * SEED_MAX,

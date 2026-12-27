@@ -19,6 +19,14 @@ export interface GraphSession extends Omit<Session, 'version' | 'motions'> {
 
 type Graph = Pick<GraphSession, 'sources' | 'inputs' | 'links' | 'effects' | 'positions'>
 
+/** The wave and the speed were in the first deformation: their new nodes land under it. */
+function splitDeformation(positions: Record<string, Position>) {
+    const { deformation, wave, motion } = positions
+    if (!deformation || wave || motion) return positions
+    const { x, y } = deformation
+    return { ...positions, wave: { x, y: y + 270 }, motion: { x, y: y + 430 } }
+}
+
 /** Effects the image needs, plus the ones that show or are linked. */
 function usedEffects(settings: Settings, inputs: Inputs) {
     return EFFECT_KEYS.filter((key) => {
@@ -102,7 +110,7 @@ function parseStored(source: Record<string, unknown>, { settings, variations }: 
         inputs,
         links,
         effects: EFFECT_KEYS.filter(key => used.includes(key) || effects.includes(key)),
-        positions: Object.fromEntries(positions),
+        positions: splitDeformation(Object.fromEntries(positions)),
     }
 }
 

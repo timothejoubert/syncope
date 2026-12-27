@@ -2,7 +2,8 @@
 import { computed } from 'vue'
 import { usePlayback } from '~/composables/use-playback'
 import { useSession } from '~/composables/use-session'
-import { CHOICES, keysOf, type ChoiceKey } from '~/constants/settings'
+import { ACTION_HINTS } from '~/constants/hints'
+import { ACTION_STAGES, CHOICES, keysOf, type ChoiceKey, type Settings } from '~/constants/settings'
 import VSetting from '~/components/VSetting.vue'
 
 const props = defineProps<{ name: ChoiceKey }>()
@@ -10,6 +11,8 @@ const props = defineProps<{ name: ChoiceKey }>()
 const { session } = useSession()
 const { frame } = usePlayback()
 const options = computed(() => CHOICES[props.name].options as Record<string, string>)
+const isAction = computed(() => props.name === 'effect' || props.name === 'effect2')
+const groups = computed(() => isAction.value ? ACTION_STAGES : [{ label: '', options: keysOf(options.value) }])
 
 // Each choice has its own option type: plain strings let one component handle them all.
 const settings = computed(() => session.value.settings as Record<ChoiceKey, string>)
@@ -35,6 +38,7 @@ const allowed = computed({
     <VSetting
         :name="name"
         :label="CHOICES[name].label"
+        :hint="isAction && !allowed ? ACTION_HINTS[value as Settings['effect']] : undefined"
     >
         <template
             v-if="!allowed"
@@ -44,38 +48,65 @@ const allowed = computed({
                 v-model="value"
                 :aria-label="CHOICES[name].label"
             >
-                <option
-                    v-for="(label, option) in options"
-                    :key="option"
-                    :value="option"
+                <template
+                    v-for="group in groups"
+                    :key="group.label"
                 >
-                    {{ label }}
-                </option>
+                    <optgroup
+                        v-if="group.label"
+                        :label="group.label"
+                    >
+                        <option
+                            v-for="option in group.options"
+                            :key="option"
+                            :value="option"
+                        >
+                            {{ options[option] }}
+                        </option>
+                    </optgroup>
+                    <template v-else>
+                        <option
+                            v-for="option in group.options"
+                            :key="option"
+                            :value="option"
+                        >
+                            {{ options[option] }}
+                        </option>
+                    </template>
+                </template>
             </select>
         </template>
         <template
             v-if="allowed"
             #default
         >
-            <div
-                :class="$style.options"
-                role="group"
-                :aria-label="`${CHOICES[name].label} : options permises`"
+            <template
+                v-for="group in groups"
+                :key="group.label"
             >
-                <label
-                    v-for="(label, option) in options"
-                    :key="option"
-                    :class="[$style.option, frame.settings[name] === option && $style['option--shown']]"
+                <p v-if="group.label">
+                    {{ group.label }}
+                </p>
+                <div
+                    :class="$style.options"
+                    role="group"
+                    :aria-label="`${CHOICES[name].label}${group.label && `, ${group.label}`} : options permises`"
                 >
-                    <input
-                        v-model="allowed"
-                        type="checkbox"
-                        :value="option"
-                        :disabled="allowed.length === 1 && allowed[0] === option"
+                    <label
+                        v-for="option in group.options"
+                        :key="option"
+                        :class="[$style.option, frame.settings[name] === option && $style['option--shown']]"
                     >
-                    {{ label }}
-                </label>
-            </div>
+                        <input
+                            v-model="allowed"
+                            type="checkbox"
+                            :value="option"
+                            :disabled="allowed.length === 1 && allowed[0] === option"
+                        >
+                        {{ options[option] }}
+                    </label>
+                </div>
+            </template>
         </template>
     </VSetting>
 </template>

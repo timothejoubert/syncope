@@ -7,7 +7,7 @@ import { useCollapsed } from '~/composables/use-collapsed'
 import { useGraph } from '~/composables/use-graph'
 import { useLinking } from '~/composables/use-linking'
 import { useSession } from '~/composables/use-session'
-import { EFFECT_KEYS, EFFECTS, isLinkKey, SOURCE_TYPES, targetsOf, type Cable, type EffectKey, type TargetKey } from '~/constants/graph'
+import { EFFECT_KEYS, effectOf, EFFECTS, isLinkKey, SOURCE_TYPES, targetsOf, type Cable, type EffectKey, type TargetKey } from '~/constants/graph'
 import { MOTION_RANGES } from '~/constants/motions'
 import { CHOICES } from '~/constants/settings'
 import { layOut, makeRoom } from '~/utils/lay-out'
@@ -29,7 +29,11 @@ const nodes = computed(() => [
     ...session.value.effects.map(id => ({ id, type: 'effect', position: positionOf(id), dragHandle: '.v-node-handle' })),
 ])
 const names = computed(() => sourceNames(session.value.sources))
-const labelOf = (key: TargetKey) => key === 'palette' ? 'Palette' : isLinkKey(key) ? CHOICES[key].label : MOTION_RANGES[key].label
+const labelOf = (key: TargetKey) => {
+    const label = key === 'palette' ? 'Palette' : isLinkKey(key) ? CHOICES[key].label : MOTION_RANGES[key].label
+    const effect = effectOf(key)
+    return effect ? `${label} (${EFFECTS[effect].label})` : label
+}
 const edges = computed(() => session.value.effects.flatMap(target => targetsOf(target).flatMap(key =>
     sourcesOf(key).map(source => ({
         id: `${key}:${source}`,
