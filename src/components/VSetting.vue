@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useGraph } from '~/composables/use-graph'
 import { useSession } from '~/composables/use-session'
 import { isLinkKey, type TargetKey } from '~/constants/graph'
+import { TARGET_HINTS } from '~/constants/hints'
 import { sourceNames } from '~/utils/source-names'
 import VConnector from '~/components/VConnector.vue'
 
@@ -32,7 +33,10 @@ const linked = computed(() => {
             :is-linked="linked !== ''"
             :class="$style.connector"
         />
-        <span>
+        <span
+            :class="$style.label"
+            :title="TARGET_HINTS[name]"
+        >
             {{ label }}
             <span
                 v-if="value"
@@ -76,6 +80,11 @@ const linked = computed(() => {
 .connector {
     top: calc(var(--v-setting-height) / 2);
     left: -1rem;
+}
+
+.label {
+    width: fit-content;
+    cursor: help;
 }
 
 .value {

@@ -13,7 +13,7 @@ const state = computed(() => {
 
 <template>
     <div :class="$style.root">
-        <p>
+        <p title="BPM : le nombre de temps par minute">
             {{ tempo.bpm }} BPM
             <span :class="$style.state">{{ state }}</span>
         </p>
@@ -30,6 +30,7 @@ const state = computed(() => {
         <button
             v-if="tempo.isPlaced"
             type="button"
+            title="Laisse la détection placer les temps"
             @click="release"
         >
             Oublier le calage

@@ -104,6 +104,7 @@ useShortcuts({
                 <VSlider
                     v-model="session.reactivity"
                     label="Réactivité"
+                    title="La rapidité avec laquelle les signaux suivent le son"
                     :class="$style.reactivity"
                     :min="0"
                     :max="1"

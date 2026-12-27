@@ -5,6 +5,7 @@ import { useSession } from '~/composables/use-session'
 import VSlider from '~/components/VSlider.vue'
 import VTempo from '~/components/VTempo.vue'
 import { CURVES, CYCLES, EVERY, LINK_KEYS, SMOOTHING, THRESHOLDS, type Source } from '~/constants/graph'
+import { CURVE_HINTS, SIGNAL_HINTS } from '~/constants/hints'
 import { SECONDS } from '~/constants/motions'
 import { SIGNALS } from '~/constants/signals'
 import { clamp } from '~/utils/clamp'
@@ -76,6 +77,7 @@ function setEvery({ target }: Event) {
             <select
                 v-model="source.signal"
                 aria-label="Signal"
+                :title="SIGNAL_HINTS[source.signal]"
             >
                 <option
                     v-for="(signal, key) in SIGNALS"
@@ -96,6 +98,7 @@ function setEvery({ target }: Event) {
                 />
                 <p
                     :class="$style.caption"
+                    title="Sous le minimum, la source envoie 0 ; au-dessus du maximum, elle envoie 1"
                     aria-hidden="true"
                 >
                     Seuils
@@ -106,10 +109,11 @@ function setEvery({ target }: Event) {
                     v-model="source.smoothing"
                     :label="`Lissage : ${source.smoothing.toLocaleString('fr')} s`"
                     v-bind="SMOOTHING"
+                    title="Le temps que met la source à redescendre quand le son baisse"
                 />
                 <label
                     :class="[$style.every, !isLinkedToChoice && $style['every--off']]"
-                    :title="isLinkedToChoice ? undefined : 'Ne sert que si la source est reliée à un choix'"
+                    :title="isLinkedToChoice ? 'Le choix relié ne change qu’une fois sur ce nombre de déclenchements' : 'Ne sert que si la source est reliée à un choix'"
                 >
                     Déclenche 1 fois sur
                     <input
@@ -127,6 +131,7 @@ function setEvery({ target }: Event) {
             <select
                 v-model="source.curve"
                 aria-label="Courbe"
+                :title="CURVE_HINTS[source.curve]"
             >
                 <option
                     v-for="(name, key) in CURVES"
@@ -136,7 +141,7 @@ function setEvery({ target }: Event) {
                     {{ name }}
                 </option>
             </select>
-            <label>
+            <label title="Le nombre de temps entre deux départs">
                 Cycle
                 <select v-model="source.beats">
                     <option
@@ -153,6 +158,7 @@ function setEvery({ target }: Event) {
         <label
             v-else
             :class="$style.seconds"
+            title="Le nombre de secondes d’un trajet, d’une valeur à la suivante"
         >
             Durée : {{ source.seconds.toLocaleString('fr') }} s
             <input

@@ -47,6 +47,8 @@ Cible Baseline : *Widely available*, avec WebGL2.
 - `src/composables/use-frequencies.ts` : limites entre basses, médiums et aigus, et
   ce qu'écoutent les attaques. Gardées dans le navigateur, pas dans les presets :
   elles dépendent de la musique et de la pièce.
+- `src/constants/hints.ts` : les explications au survol. Les garder accordées avec
+  `GLOSSARY.md`.
 - `src/composables/use-tempo.ts` : le tempo des sources Rythme, détecté ou tapé.
   N'écoute que si le graphe en contient une. `src/utils/beat-clock.ts` compte les
   temps seule et se recale sur la musique. La détection trouve le tempo, mais se

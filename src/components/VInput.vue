@@ -53,6 +53,7 @@ const captions = computed<[string, string]>(() => only.value?.isInverted ? ['sou
             <label
                 v-if="only"
                 :class="[$style.invert, $style['invert--centered']]"
+                title="Quand la source envoie 0, la valeur est au maximum"
             >
                 <input
                     v-model="only.isInverted"

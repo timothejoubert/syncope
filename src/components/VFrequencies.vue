@@ -116,7 +116,7 @@ function type(index: number, { target }: Event) {
                     @change="type(i, $event)"
                 >
             </label>
-            <label>
+            <label title="Une attaque est le moment où un son démarre">
                 Attaques détectées dans
                 <select v-model="frequencies.onset">
                     <option value="volume">Tout le spectre</option>
