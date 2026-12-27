@@ -1,16 +1,25 @@
-import { SIGNAL_KEYS, SIGNALS, silence, type SignalLevels } from '~/constants/signals'
+import { SIGNAL_KEYS, SIGNALS, silence, type SignalKey, type SignalLevels } from '~/constants/signals'
 
-/** Turns successive spectrums (0 to 255 per bin) into one level from 0 to 1 per signal. */
-export function createSignalTracker(hertzPerBin: number) {
+export interface Spectrum {
+    /** 0 to 255 each. */
+    bins: Uint8Array
+    hertzPerBin: number
+}
+
+/**
+ * Turns successive spectrums into one level from 0 to 1 per signal.
+ * `fine` tells close pitches apart, `quick` tells when a sound starts: one spectrum cannot do both.
+ */
+export function createSignalTracker() {
     const floors = silence()
     const peaks = Object.fromEntries(SIGNAL_KEYS.map(key => [key, SIGNALS[key].quietest])) as SignalLevels
     let previous: Uint8Array | undefined
 
-    return (bins: Uint8Array) => {
-        const raw = silence()
+    return (fine: Spectrum, quick: Spectrum, bands: Record<SignalKey, readonly [number, number]>) => {
         const levels = silence()
         for (const key of SIGNAL_KEYS) {
-            const [low, high] = SIGNALS[key].band
+            const { bins, hertzPerBin } = key === 'onset' ? quick : fine
+            const [low, high] = bands[key]
             const from = Math.max(1, Math.round(low / hertzPerBin))
             const to = Math.min(bins.length, Math.round(high / hertzPerBin))
             let sum = 0
@@ -18,16 +27,16 @@ export function createSignalTracker(hertzPerBin: number) {
                 const bin = bins[i] ?? 0
                 sum += key === 'onset' ? Math.max(bin - (previous?.[i] ?? bin), 0) : bin
             }
-            raw[key] = to > from ? sum / (to - from) / 255 : 0
+            const raw = to > from ? sum / (to - from) / 255 : 0
             // The floor drops fast and climbs slowly, so steady room noise ends up ignored.
-            floors[key] += (raw[key] - floors[key]) * (raw[key] < floors[key] ? 0.1 : 0.002)
-            const above = Math.max(raw[key] - floors[key], 0)
+            floors[key] += (raw - floors[key]) * (raw < floors[key] ? 0.1 : 0.002)
+            const above = Math.max(raw - floors[key], 0)
             // Scaled to the loudest recent level so a quiet room still reacts.
             peaks[key] = Math.max(above, peaks[key] * 0.998, SIGNALS[key].quietest)
             levels[key] = above / peaks[key]
         }
-        previous = bins.slice()
-        return { raw, levels }
+        previous = quick.bins.slice()
+        return levels
     }
 }
 

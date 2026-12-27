@@ -40,6 +40,10 @@ Cible Baseline : *Widely available*, avec WebGL2.
 - `src/engine/` : dessine des réglages dans un canvas, sans rien savoir de Vue.
   Un seul contexte WebGL sert tous les canvas.
 - `src/utils/track-signals.ts` : spectre → cinq signaux de 0 à 1 (fonctions pures).
+  Deux analyses du son : une fine pour les groupes, une rapide pour les attaques.
+- `src/composables/use-frequencies.ts` : limites entre basses, médiums et aigus, et
+  ce qu'écoutent les attaques. Gardées dans le navigateur, pas dans les presets :
+  elles dépendent de la musique et de la pièce.
 - `src/composables/use-detection.ts` : tempo, mesures, sections et drops, avec
   `src/vendor/beatsense/` (copie compilée, ne pas la modifier ; voir son
   README). `realtime-bpm-analyzer` ne sert qu'à contrôler le tempo.

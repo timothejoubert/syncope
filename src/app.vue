@@ -5,6 +5,7 @@ import { useMicrophone } from '~/composables/use-microphone'
 import { usePlayback } from '~/composables/use-playback'
 import { useSession } from '~/composables/use-session'
 import { useShortcuts } from '~/composables/use-shortcuts'
+import VFrequencies from '~/components/VFrequencies.vue'
 import VGraph from '~/components/VGraph.vue'
 import VPresets from '~/components/VPresets.vue'
 import VSlider from '~/components/VSlider.vue'
@@ -15,6 +16,13 @@ const { isPlaying } = usePlayback()
 const { capture, isStarting, error, start, stop } = useMicrophone()
 
 const isGraphShown = ref(true)
+const isTuning = ref(false)
+const tuneButton = useTemplateRef('tuneButton')
+
+function closeTuning() {
+    isTuning.value = false
+    tuneButton.value?.focus()
+}
 
 const { isSupported: canGoFullscreen, isFullscreen, toggle: toggleFullscreen } = useFullscreen(useTemplateRef('stage'))
 const { request, release } = useWakeLock()
@@ -80,6 +88,15 @@ useShortcuts({
                 >
                     Micro
                 </button>
+                <button
+                    ref="tuneButton"
+                    type="button"
+                    aria-controls="frequencies"
+                    :aria-expanded="isTuning"
+                    @click="isTuning = !isTuning"
+                >
+                    Fréquences
+                </button>
                 <VSlider
                     v-model="session.reactivity"
                     label="Réactivité"
@@ -124,6 +141,13 @@ useShortcuts({
         <VGraph
             v-show="isGraphShown"
             :class="$style.graph"
+        />
+        <!-- After the graph, which it covers. -->
+        <VFrequencies
+            v-if="isTuning"
+            id="frequencies"
+            :class="$style.frequencies"
+            @keydown.esc="closeTuning"
         />
     </main>
 </template>
@@ -180,7 +204,7 @@ useShortcuts({
         margin-left: auto;
     }
 
-    > button[aria-pressed='true'] {
+    > button:is([aria-pressed='true'], [aria-expanded='true']) {
         background: $color-text;
         color: $color-ground;
     }
@@ -214,7 +238,15 @@ useShortcuts({
 }
 
 .graph {
-    grid-row: 3;
+    grid-area: 3 / 1;
+}
+
+.frequencies {
+    position: relative;
+    z-index: 1;
+    margin: 1rem;
+    grid-area: 3 / 1;
+    place-self: start end;
 }
 
 .note {

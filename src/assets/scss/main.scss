@@ -46,7 +46,8 @@ canvas {
 
 button,
 select,
-input[type='text'] {
+input[type='text'],
+input[type='number'] {
     min-height: $control-height;
     padding: 0 0.75rem;
     border: 1px solid $color-line;
@@ -66,7 +67,8 @@ button {
 }
 
 select,
-input[type='text'] {
+input[type='text'],
+input[type='number'] {
     width: 100%;
 }
 
