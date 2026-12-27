@@ -180,7 +180,7 @@ void main() {
         if (d.action == EFFECT_THICKNESS) l.x /= mix(.12, 1., f);
         if (d.action == EFFECT_SIZE) l /= mix(.12, 1., f);
         if (d.action == EFFECT_ROTATION) {
-            float a = f * 3.1416;
+            float a = (f - 1.) * 3.1416;
             vec2 v = vec2(l.x, l.y * aspect) * 1.25;
             v = mat2(cos(a), sin(a), -sin(a), cos(a)) * v;
             l = vec2(v.x, v.y / aspect);

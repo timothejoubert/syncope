@@ -3,7 +3,7 @@ import { PALETTES, type Palette } from '~/constants/palettes'
 // Single description of every setting: controls, random draws, motions,
 // saved sessions and shader constants all derive from it.
 
-const ZONES = { waves: 'Ondes', noise: 'Nuages', radial: 'Cercles', diagonal: 'Diagonales', interference: 'Interférences', blocks: 'Blocs' } as const
+const ZONES = { waves: 'Vagues', noise: 'Nuages', radial: 'Cercles', diagonal: 'Diagonales', interference: 'Interférences', blocks: 'Blocs' } as const
 const ACTIONS = { shift: 'Décalage', length: 'Longueur', thickness: 'Épaisseur', size: 'Taille', rotation: 'Rotation', tilt: 'Inclinaison', negative: 'Négatif', vanish: 'Disparition' } as const
 type Action = keyof typeof ACTIONS
 
@@ -18,7 +18,7 @@ export const ACTION_STAGES: { label: string, options: Action[] }[] = [
 export const CHOICES = {
     shape: {
         label: 'Forme',
-        options: { taper: 'Triangle effilé', line: 'Trait', circle: 'Cercle', arc: 'Quart d’arc', band: 'Bande', ring: 'Anneau', diamond: 'Losange', chevron: 'Chevron' },
+        options: { taper: 'Triangle effilé', line: 'Trait', circle: 'Cercle', arc: 'Quart d’arc', band: 'Plein', ring: 'Anneau', diamond: 'Losange', chevron: 'Chevron' },
     },
     grid: {
         label: 'Disposition',

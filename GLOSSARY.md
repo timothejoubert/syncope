@@ -75,14 +75,16 @@ La façon dont les cellules se répartissent dans l'image.
 _À éviter_ : trame, grille, qui est une option
 
 **Densité** :
-Le nombre de cellules dans la hauteur de l'image.
+La finesse du motif : plus elle est haute, plus les cellules sont petites et
+nombreuses.
 
 **Déformation** :
 Ce qui fait varier les formes d'un endroit à l'autre de l'image. Il peut y en
 avoir deux, chacune avec ses zones, son action et sa force.
 
 **Zones** :
-Les endroits de l'image où la déformation est plus ou moins marquée.
+La carte des endroits forts et faibles de l'image. Décalage agit surtout là où la
+zone est forte, les autres actions là où elle est faible.
 _À éviter_ : champ
 
 **Action** :
@@ -97,7 +99,8 @@ _À éviter_ : amplitude
 
 **Onde** :
 Ce qui modifie les zones des deux déformations, du centre vers les bords, en
-suivant une source. Elle ne se voit pas sans déformation.
+suivant une source : haute, elle les rend fortes ; basse, elle les affaiblit. Elle
+ne se voit pas sans déformation.
 _À éviter_ : déformation
 
 **Mouvement** :
@@ -122,7 +125,7 @@ Des bandes horizontales décalées, comme sur un signal vidéo abîmé.
 _À éviter_ : glitch
 
 **Flash** :
-L'image envahie par sa couleur la plus vive.
+L'image envahie par la couleur Encre, la troisième de la palette.
 
 ## Son
 
@@ -149,7 +152,7 @@ La hauteur d'un son, en hertz (Hz) : basse pour un son grave, haute pour un aigu
 
 **Groupe** :
 Une partie du spectre : Basses, Médiums ou Aigus.
-_À éviter_ : bande, qui est une forme
+_À éviter_ : bande
 
 **Volume** :
 Le niveau de tout le spectre.

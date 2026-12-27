@@ -2,14 +2,14 @@ import type { CurveKey, TargetKey } from '~/constants/graph'
 import type { Settings } from '~/constants/settings'
 import type { SignalKey } from '~/constants/signals'
 
-const ZONES = 'Les endroits de l’image où la déformation est plus ou moins marquée'
-const FORCE = 'Selon l’action : la distance du décalage, l’ampleur de la transformation, ou le nombre de formes touchées'
+const ZONES = 'La carte des zones fortes et faibles de l’image. L’action dit lesquelles sont déformées'
+const FORCE = 'Selon l’action : la distance du décalage, l’ampleur de la transformation, ou le nombre de formes touchées. Négatif ne se voit qu’au-dessus de 0,4'
 
 /** Short explanations shown on hover. The words are those of GLOSSARY.md. */
 export const TARGET_HINTS: Record<TargetKey, string> = {
     shape: 'Le dessin répété dans chaque cellule',
     grid: 'La façon dont les formes se répartissent dans l’image',
-    density: 'Le nombre de formes dans la hauteur de l’image',
+    density: 'La finesse du motif : plus elle est haute, plus les cellules sont petites et nombreuses',
     palette: 'Les trois couleurs de l’image : fond, milieu et encre',
     gradient: 'Le passage progressif d’une couleur à l’autre dans une forme',
     field: ZONES,
@@ -18,12 +18,12 @@ export const TARGET_HINTS: Record<TargetKey, string> = {
     field2: ZONES,
     effect2: 'Ce que la déformation fait aux cellules, à la forme ou à l’affichage',
     amount2: FORCE,
-    wave: 'Modifie les zones des deux déformations, du centre vers les bords, en suivant une source',
+    wave: 'Modifie les zones des deux déformations, du centre vers les bords, en suivant une source. Une source haute rend les zones fortes, une source basse les affaiblit',
     speed: 'L’allure de tout ce qui bouge seul : les zones, l’onde et les parasites',
     grain: 'Le bruit fin ajouté aux couleurs',
     dither: 'Le rendu des nuances par des points plus ou moins serrés',
     glitch: 'Des bandes horizontales décalées, comme sur un signal vidéo abîmé',
-    flash: 'L’image envahie par sa couleur la plus vive',
+    flash: 'L’image envahie par la couleur Encre, la troisième de la palette',
 }
 
 export const SIGNAL_HINTS: Record<SignalKey, string> = {
@@ -45,12 +45,12 @@ export const CURVE_HINTS: Record<CurveKey, string> = {
 }
 
 export const ACTION_HINTS: Record<Settings['effect'], string> = {
-    shift: 'Décalage : déplace les cellules, avant que les formes soient dessinées',
-    length: 'Longueur : raccourcit la forme dans sa cellule',
-    thickness: 'Épaisseur : amincit la forme dans sa cellule',
-    size: 'Taille : réduit la forme dans sa cellule',
-    rotation: 'Rotation : tourne la forme dans sa cellule. En Colonnes et en Rayons, change aussi les proportions des cellules',
-    tilt: 'Inclinaison : penche la forme, qui déborde sur la cellule voisine',
-    negative: 'Négatif : échange les couleurs de la forme et du fond',
-    vanish: 'Disparition : masque une partie des formes, au hasard',
+    shift: 'Décalage : fait glisser les cellules, en les étirant ou en les resserrant. Plus marqué là où la zone est forte',
+    length: 'Longueur : raccourcit la forme là où la zone est faible',
+    thickness: 'Épaisseur : amincit la forme là où la zone est faible',
+    size: 'Taille : réduit la forme là où la zone est faible',
+    rotation: 'Rotation : tourne la forme là où la zone est faible. En Colonnes et en Rayons, change aussi les proportions des cellules',
+    tilt: 'Inclinaison : penche la forme là où la zone est faible. Elle déborde sur la cellule voisine',
+    negative: 'Négatif : échange les couleurs de la forme et du fond là où la zone est faible',
+    vanish: 'Disparition : masque les formes là où la zone est faible, avec un bord irrégulier',
 }
