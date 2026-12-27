@@ -5,7 +5,7 @@ import { usePlayback } from '~/composables/use-playback'
 import { useSession } from '~/composables/use-session'
 import VSlider from '~/components/VSlider.vue'
 import VTempo from '~/components/VTempo.vue'
-import { CURVES, CYCLES, EVERY, LINK_KEYS, SMOOTHING, THRESHOLDS, type Source } from '~/constants/graph'
+import { CURVES, CYCLES, EVERY, SMOOTHING, THRESHOLDS, type Source } from '~/constants/graph'
 import { CURVE_HINTS, SIGNAL_HINTS } from '~/constants/hints'
 import { SECONDS } from '~/constants/motions'
 import { DRUMS, LEVELS } from '~/constants/signals'
@@ -27,7 +27,7 @@ const { frame } = usePlayback()
 const { session } = useSession()
 const { tempo } = useMusic()
 
-const isLinkedToChoice = computed(() => LINK_KEYS.some(key => session.value.links[key].includes(props.source.id)))
+const isLinkedToChoice = computed(() => Object.values(session.value.links).some(ids => ids.includes(props.source.id)))
 
 // Open at once when it holds something, so nothing acts unseen.
 const isDetailed = ref(props.source.type === 'sound' && (props.source.smoothing > SMOOTHING.min || props.source.every > EVERY.min))

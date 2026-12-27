@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CHOICE_KEYS, DEFAULT_SETTINGS, RANGE_KEYS } from '~/constants/settings'
+import { DEFAULT_SETTINGS, keysOf } from '~/constants/settings'
 import { parseGraph } from '~/utils/parse-graph'
 import { randomSettings } from '~/utils/random-settings'
 
@@ -10,13 +10,14 @@ describe('randomSettings', () => {
     it('only draws valid settings', () => {
         for (let i = 0; i < 200; i++) {
             const settings = randomSettings(all)
-            expect(parseGraph({ settings }).settings).toEqual(settings)
+            expect(parseGraph({ ...all, settings }).settings).toEqual(settings)
         }
     })
 
     it('draws every setting', () => {
         const draws = Array.from({ length: 100 }, () => randomSettings(all))
-        for (const key of [...CHOICE_KEYS, ...RANGE_KEYS, 'palette', 'seed'] as const) expect(new Set(draws.map(settings => settings[key])).size).toBeGreaterThan(1)
+        expect(keysOf(all.settings)).toContain('deformation-2.field')
+        for (const key of keysOf(all.settings)) expect(new Set(draws.map(settings => settings[key])).size).toBeGreaterThan(1)
     })
 
     it('leaves linked values and absent effects alone', () => {
@@ -29,7 +30,7 @@ describe('randomSettings', () => {
         const settings = randomSettings(graph, () => 0.999999)
         expect(settings.density).toBe(DEFAULT_SETTINGS.density)
         expect(settings.glitch).toBe(0)
-        expect(settings.effect2).toBe(DEFAULT_SETTINGS.effect2)
+        expect(settings).not.toHaveProperty(['deformation-2.effect'])
         expect(settings.grain).toBe(1)
     })
 

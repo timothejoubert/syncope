@@ -4,7 +4,6 @@ import { defaultMotions } from '~/constants/motions'
 import { PALETTES } from '~/constants/palettes'
 import { DEFAULT_SETTINGS } from '~/constants/settings'
 import { parseSession } from '~/utils/parse-session'
-import { randomSettings } from '~/utils/random-settings'
 import { parseGraph } from '~/utils/parse-graph'
 import { openVariations } from '~/utils/variations'
 
@@ -12,7 +11,7 @@ describe('parseSession', () => {
     it('keeps a valid session through JSON', () => {
         const session = parseSession({
             label: 'Essai',
-            settings: randomSettings(parseGraph({})),
+            settings: { ...DEFAULT_SETTINGS, shape: 'arc', effect: 'tilt', seed: 3 },
             variations: { ...openVariations(), grid: null },
             palettes: [['#000000', '#123456', '#ffffff']],
             motions: {
@@ -98,7 +97,10 @@ describe('parseSession', () => {
         expect(presets.length).toBeGreaterThan(0)
         for (const preset of presets as Record<string, unknown>[]) {
             const graph = parseGraph(preset)
-            expect(graph).toMatchObject({ label: preset.label, settings: preset.settings })
+            const { field, effect, amount, field2, effect2, amount2, ...shared } = preset.settings as Record<string, unknown>
+            const own = preset.version === 6 ? {} : { 'deformation-1.field': field, 'deformation-1.effect': effect, 'deformation-1.amount': amount }
+            const second = amount2 ? { 'deformation-2.field': field2, 'deformation-2.effect': effect2, 'deformation-2.amount': amount2 } : {}
+            expect(graph).toMatchObject({ label: preset.label, settings: { ...shared, ...own, ...second } })
             expect(parseGraph(JSON.parse(JSON.stringify(graph)))).toEqual(graph)
         }
     })

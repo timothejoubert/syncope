@@ -2,8 +2,8 @@
 import { computed } from 'vue'
 import { usePlayback } from '~/composables/use-playback'
 import { useSession } from '~/composables/use-session'
-import { WEIGHTS } from '~/constants/graph'
-import { MOTION_RANGES, type MotionKey } from '~/constants/motions'
+import { isLevel, motionOf, nodeOf, WEIGHTS, type MotionKey } from '~/constants/graph'
+import type { WaveId } from '~/constants/settings'
 import { formatValue } from '~/utils/format-value'
 import { sourceNames } from '~/utils/source-names'
 import VLimits from '~/components/VLimits.vue'
@@ -13,21 +13,21 @@ const props = defineProps<{ name: MotionKey }>()
 
 const { session } = useSession()
 const { frame } = usePlayback()
-const names = computed(() => sourceNames(session.value.sources))
+const names = computed(() => sourceNames(session.value))
 
-const range = computed(() => MOTION_RANGES[props.name])
+const range = computed(() => motionOf(props.name))
 const input = computed(() => session.value.inputs[props.name])
 
-// The wave has no value of its own: without a source, it stops.
+// A wave has no level of its own: without a source, it stops.
 const value = computed({
-    get: () => props.name === 'wave' ? 0 : session.value.settings[props.name],
+    get: () => isLevel(props.name) ? 0 : session.value.settings[props.name] ?? 0,
     set: (next) => {
-        if (props.name !== 'wave') session.value.settings[props.name] = next
+        if (!isLevel(props.name)) session.value.settings[props.name] = next
     },
 })
 const live = computed(() => {
     if (!input.value) return value.value
-    return props.name === 'wave' ? frame.value.pulse : frame.value.settings[props.name]
+    return (isLevel(props.name) ? frame.value.pulses[nodeOf(props.name) as WaveId] : frame.value.settings[props.name]) ?? 0
 })
 /** With a single source, inverting swaps the limits. With several, each one has its own. */
 const only = computed(() => input.value?.parts.length === 1 ? input.value.parts[0] : undefined)
@@ -38,7 +38,7 @@ const captions = computed<[string, string]>(() => only.value?.isInverted ? ['sou
     <VSetting
         :name="name"
         :label="range.label"
-        :value="input || name !== 'wave' ? formatValue(live, range.step) : 'arrêtée'"
+        :value="input || !isLevel(name) ? formatValue(live, range.step) : 'arrêtée'"
     >
         <template v-if="input">
             <VLimits
@@ -87,7 +87,7 @@ const captions = computed<[string, string]>(() => only.value?.isInverted ? ['sou
             </ul>
         </template>
         <input
-            v-else-if="name !== 'wave'"
+            v-else-if="!isLevel(name)"
             v-model.number="value"
             type="range"
             :aria-label="range.label"

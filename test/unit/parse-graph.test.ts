@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { soundSource } from '~/constants/graph'
+import { sortEffects, soundSource } from '~/constants/graph'
 import { parseGraph } from '~/utils/parse-graph'
 
 const sound = { mode: 'sound', signal: 'bass', limits: [0, 1], isInverted: true }
@@ -35,9 +35,9 @@ describe('parseGraph', () => {
             { id: 'random-density', type: 'random', seconds: 5, path: 0 },
             soundSource('bass', 'bass'),
         ])
-        expect(inputs.amount).toEqual({ limits: [0, 1], parts: [{ source: 'bass', weight: 1, isInverted: true }] })
+        expect(inputs['deformation-1.amount']).toEqual({ limits: [0, 1], parts: [{ source: 'bass', weight: 1, isInverted: true }] })
         expect(inputs.dither?.parts[0]?.source).toBe('bass')
-        expect(effects).toEqual(['pattern', 'deformation', 'wave', 'motion', 'color', 'matter', 'glitch'])
+        expect(effects).toEqual(['pattern', 'deformation-1', 'motion', 'color', 'matter', 'glitch'])
     })
 
     it('gathers grain and dithering, and lays the graph out again', () => {
@@ -49,21 +49,54 @@ describe('parseGraph', () => {
             inputs: { grain: { limits: [0, 1], source: 'a' } },
             positions: { pattern: { x: 1, y: 2 }, grain: { x: 3, y: 4 } },
         })
-        expect(effects).toEqual(['pattern', 'wave', 'motion', 'color', 'matter'])
+        expect(effects).toEqual(['pattern', 'motion', 'color', 'matter'])
         expect(inputs.grain?.parts[0]?.source).toBe('a')
         expect(positions).toEqual({})
     })
 
-    it('gives the wave and the speed of a saved deformation their own nodes, under it', () => {
-        const { effects, positions } = parseGraph({ version: 5, effects: ['pattern', 'color', 'deformation', 'matter'], positions: { deformation: { x: 100, y: 50 } } })
-        expect(effects).toEqual(['pattern', 'deformation', 'wave', 'motion', 'color', 'matter'])
-        expect(positions).toEqual({ deformation: { x: 100, y: 50 }, wave: { x: 100, y: 320 }, motion: { x: 100, y: 480 } })
+    it('gives every deformation of version 5 the wave they shared, on their left', () => {
+        const level = { limits: [0, 1], parts: [{ source: 'a', weight: 1, isInverted: false }] }
+        const { settings, effects, inputs, waves, positions } = parseGraph({
+            version: 5,
+            settings: { field: 'blocks', effect: 'tilt', amount: 0.4, field2: 'radial', effect2: 'negative', amount2: 0.9 },
+            sources: [{ id: 'a', type: 'alternate' }],
+            inputs: { wave: level },
+            effects: ['pattern', 'color', 'deformation', 'deformation2', 'matter'],
+            positions: { deformation: { x: 100, y: 50 }, deformation2: { x: 100, y: 400 } },
+        })
+        expect(effects).toEqual(['pattern', 'wave-1', 'deformation-1', 'deformation-2', 'motion', 'color', 'matter'])
+        expect(settings).toMatchObject({
+            'deformation-1.field': 'blocks',
+            'deformation-1.effect': 'tilt',
+            'deformation-1.amount': 0.4,
+            'deformation-2.field': 'radial',
+            'deformation-2.effect': 'negative',
+            'deformation-2.amount': 0.9,
+        })
+        expect(inputs['wave-1.level']).toEqual(level)
+        expect(waves).toEqual({ 'deformation-1': 'wave-1', 'deformation-2': 'wave-1' })
+        expect(positions).toEqual({ 'wave-1': { x: 100, y: 50 }, 'motion': { x: 100, y: 320 }, 'deformation-1': { x: 550, y: 50 }, 'deformation-2': { x: 550, y: 400 } })
+    })
+
+    it('keeps several waves and deformations, and drops what is unknown', () => {
+        const { settings, effects, waves } = parseGraph({
+            version: 6,
+            settings: { 'deformation-3.effect': 'size', 'deformation-3.amount': 7, 'deformation-4.field': 'blocks' },
+            effects: ['deformation-3', 'deformation-1', 'wave-2', 'wave-9', 'deformation-01', 'pattern-1'],
+            waves: { 'deformation-1': 'wave-2', 'deformation-3': 'wave-5' },
+        })
+        expect(effects).toEqual(['pattern', 'wave-2', 'deformation-1', 'deformation-3', 'motion', 'color', 'matter'])
+        expect(waves).toEqual({ 'deformation-1': 'wave-2' })
+        expect(settings).toMatchObject({ 'deformation-3.effect': 'size', 'deformation-3.amount': 1 })
+        expect(settings).not.toHaveProperty(['deformation-4.field'])
     })
 
     it('reads its own output back', () => {
         const graph = parseGraph({ motions: { density: { mode: 'alternate', limits: [10, 30], seconds: 5 } } })
-        const placed = { ...graph, effects: [...graph.effects, 'flash' as const], positions: { pattern: { x: 1, y: 2 } } }
-        expect(parseGraph(JSON.parse(JSON.stringify(placed)))).toEqual(placed)
+        const placed = { ...graph, effects: sortEffects([...graph.effects, 'flash', 'wave-3', 'deformation-2']), positions: { pattern: { x: 1, y: 2 } } }
+        const read = parseGraph(JSON.parse(JSON.stringify(placed)))
+        expect(read).toMatchObject({ effects: placed.effects, positions: placed.positions })
+        expect(parseGraph(JSON.parse(JSON.stringify(read)))).toEqual(read)
     })
 
     it('opens graphs saved with a single source per setting', () => {

@@ -1,4 +1,4 @@
-import { keysOf, RANGE_KEYS, RANGES, type RangeKey } from '~/constants/settings'
+import { keysOf, RANGE_KEYS, RANGES, type RangeName } from '~/constants/settings'
 import type { SignalKey } from '~/constants/signals'
 import { clamp } from '~/utils/clamp'
 
@@ -23,16 +23,16 @@ interface TimedMotion {
 
 export type Motion = SoundMotion | TimedMotion
 
-/** What can move. `wave` is the pulse that travels outwards from the centre of the image: only sound drives it. */
+/** What can move. `wave` is the level a wave carries outwards from the centre of the image. */
 export const MOTION_RANGES = {
     ...RANGES,
-    wave: { label: 'Onde', min: 0, max: 1, step: 0.05 },
+    wave: { label: 'Niveau', min: 0, max: 1, step: 0.05 },
 }
 export type MotionKey = keyof typeof MOTION_RANGES
 export const MOTION_KEYS = keysOf(MOTION_RANGES)
 
 /** `null` means fixed. A moving setting ignores its own value. */
-export type Motions = Record<RangeKey, Motion | null> & { wave: SoundMotion | null }
+export type Motions = Record<RangeName, Motion | null> & { wave: SoundMotion | null }
 
 export const SECONDS = { min: 0.5, max: 60, step: 0.5, initial: 8 }
 
@@ -47,7 +47,7 @@ export function reachFrom(key: MotionKey, start: number, share?: number): Pick<S
 }
 
 export const defaultMotions = (): Motions => ({
-    ...Object.fromEntries(RANGE_KEYS.map(key => [key, null])) as Record<RangeKey, null>,
+    ...Object.fromEntries(RANGE_KEYS.map(key => [key, null])) as Record<RangeName, null>,
     grain: { mode: 'sound', signal: 'treble', ...reachFrom('grain', RANGES.grain.initial, 0.4) },
     wave: { mode: 'sound', signal: 'bass', ...reachFrom('wave', 0, 1) },
 })

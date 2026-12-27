@@ -1,16 +1,16 @@
 import { defaultMotions, MOTION_KEYS, MOTION_RANGES, reachFrom, SECONDS, type Limits, type Motion, type MotionKey, type Motions } from '~/constants/motions'
 import { PALETTES, type Palette } from '~/constants/palettes'
-import { CHOICE_KEYS, CHOICES, DEFAULT_SETTINGS, RANGE_KEYS, RANGES, type Settings } from '~/constants/settings'
+import { CHOICE_KEYS, CHOICES, DEFAULT_SETTINGS, RANGE_KEYS, RANGES, type FlatSettings } from '~/constants/settings'
 import { SIGNALS, type SignalKey } from '~/constants/signals'
 import { clamp } from '~/utils/clamp'
-import { openVariations, withPalette, type Variations } from '~/utils/variations'
+import { openVariations, withPalette, type FlatVariations } from '~/utils/variations'
 
-/** Everything a preset stores: the image, what random draws may pick, and how it moves. */
+/** A preset before the graph: the image, what random draws may pick, and how it moves. */
 export interface Session {
     version: 4
     label: string
-    settings: Settings
-    variations: Variations
+    settings: FlatSettings
+    variations: FlatVariations
     /** Palettes composed by hand and kept for later. */
     palettes: Palette[]
     motions: Motions
@@ -38,7 +38,7 @@ function parsePalette(value: unknown): Palette {
     return DEFAULT_SETTINGS.palette
 }
 
-function parseSettings(value: unknown): Settings {
+export function parseSettings(value: unknown): FlatSettings {
     const source = record(value)
     const choices = CHOICE_KEYS.map((key) => {
         const option = source[key]
@@ -49,11 +49,11 @@ function parseSettings(value: unknown): Settings {
         ...Object.fromEntries([...choices, ...ranges]),
         palette: parsePalette(source.palette),
         seed: number(source.seed, 0, Number.MAX_SAFE_INTEGER, DEFAULT_SETTINGS.seed),
-    } as Settings
+    } as FlatSettings
 }
 
 /** A missing or invalid entry takes the default, and the current value is always allowed. */
-function parseVariations(value: unknown, settings: Settings): Variations {
+export function parseVariations(value: unknown, settings: FlatSettings): FlatVariations {
     const source = record(value)
     const open = openVariations()
     const choices = CHOICE_KEYS.map((key) => {
@@ -65,7 +65,7 @@ function parseVariations(value: unknown, settings: Settings): Variations {
     return {
         ...Object.fromEntries(choices),
         palette: source.palette === null ? null : withPalette(palettes.length ? palettes : open.palette ?? [], settings.palette),
-    } as Variations
+    } as FlatVariations
 }
 
 function parseMotion(key: MotionKey, value: unknown, start: number): Motion | null {
@@ -99,7 +99,7 @@ function olderMotions({ routes, variations }: Record<string, unknown>) {
     return motions
 }
 
-function parseMotions(value: unknown, settings: Settings): Motions {
+function parseMotions(value: unknown, settings: FlatSettings): Motions {
     const source = record(value)
     const parsed = MOTION_KEYS.filter(key => Object.hasOwn(source, key))
         .map(key => [key, parseMotion(key, source[key], key === 'wave' ? 0 : settings[key])])

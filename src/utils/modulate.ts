@@ -1,6 +1,6 @@
-import type { Input, Source } from '~/constants/graph'
+import { isLevel, type Input, type Source } from '~/constants/graph'
 import type { Limits } from '~/constants/motions'
-import { RANGE_KEYS, type Settings } from '~/constants/settings'
+import { keysOf, type Settings } from '~/constants/settings'
 import { clamp } from '~/utils/clamp'
 import type { GraphSession } from '~/utils/parse-graph'
 
@@ -59,9 +59,10 @@ export function follow({ limits: [low, high], parts }: Input, outputs: Outputs) 
 /** Settings as shown: a linked setting follows its source and ignores its own value. */
 export function modulate({ settings, inputs }: Pick<GraphSession, 'settings' | 'inputs'>, outputs: Outputs): Settings {
     const live = { ...settings }
-    for (const key of RANGE_KEYS) {
+    for (const key of keysOf(inputs)) {
         const input = inputs[key]
-        if (input) live[key] = follow(input, outputs)
+        // The level of a wave is not a setting: it travels.
+        if (input && !isLevel(key)) live[key] = follow(input, outputs)
     }
     return live
 }

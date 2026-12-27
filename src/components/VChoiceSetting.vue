@@ -3,15 +3,15 @@ import { computed } from 'vue'
 import { usePlayback } from '~/composables/use-playback'
 import { useSession } from '~/composables/use-session'
 import { ACTION_HINTS } from '~/constants/hints'
-import { ACTION_STAGES, CHOICES, keysOf, type ChoiceKey, type Settings } from '~/constants/settings'
+import { ACTION_STAGES, choiceOf, keysOf, nameOf, type ChoiceKey, type FlatSettings } from '~/constants/settings'
 import VSetting from '~/components/VSetting.vue'
 
 const props = defineProps<{ name: ChoiceKey }>()
 
 const { session } = useSession()
 const { frame } = usePlayback()
-const options = computed(() => CHOICES[props.name].options as Record<string, string>)
-const isAction = computed(() => props.name === 'effect' || props.name === 'effect2')
+const options = computed(() => choiceOf(props.name).options as Record<string, string>)
+const isAction = computed(() => nameOf(props.name) === 'effect')
 const groups = computed(() => isAction.value ? ACTION_STAGES : [{ label: '', options: keysOf(options.value) }])
 
 // Each choice has its own option type: plain strings let one component handle them all.
@@ -19,13 +19,13 @@ const settings = computed(() => session.value.settings as Record<ChoiceKey, stri
 const variations = computed(() => session.value.variations as Record<ChoiceKey, string[] | null>)
 
 const value = computed({
-    get: () => settings.value[props.name],
+    get: () => settings.value[props.name] ?? '',
     set: (next) => {
         settings.value[props.name] = next
     },
 })
 const allowed = computed({
-    get: () => variations.value[props.name],
+    get: () => variations.value[props.name] ?? null,
     set: (next) => {
         // In list order, which is the order a back and forth follows.
         variations.value[props.name] = next && keysOf(options.value).filter(option => next.includes(option))
@@ -37,8 +37,8 @@ const allowed = computed({
 <template>
     <VSetting
         :name="name"
-        :label="CHOICES[name].label"
-        :hint="isAction && !allowed ? ACTION_HINTS[value as Settings['effect']] : undefined"
+        :label="choiceOf(name).label"
+        :hint="isAction && !allowed ? ACTION_HINTS[value as FlatSettings['effect']] : undefined"
     >
         <template
             v-if="!allowed"
@@ -46,7 +46,7 @@ const allowed = computed({
         >
             <select
                 v-model="value"
-                :aria-label="CHOICES[name].label"
+                :aria-label="choiceOf(name).label"
             >
                 <template
                     v-for="group in groups"
@@ -90,7 +90,7 @@ const allowed = computed({
                 <div
                     :class="$style.options"
                     role="group"
-                    :aria-label="`${CHOICES[name].label}${group.label && `, ${group.label}`} : options permises`"
+                    :aria-label="`${choiceOf(name).label}${group.label && `, ${group.label}`} : options permises`"
                 >
                     <label
                         v-for="option in group.options"

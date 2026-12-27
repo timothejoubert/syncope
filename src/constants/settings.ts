@@ -32,15 +32,6 @@ export const CHOICES = {
         label: 'Action',
         options: ACTIONS,
     },
-    // The second deformation. Numbered, since the first ones are in the presets.
-    field2: {
-        label: 'Zones',
-        options: ZONES,
-    },
-    effect2: {
-        label: 'Action',
-        options: ACTIONS,
-    },
 } as const
 
 export interface Range {
@@ -64,17 +55,41 @@ export const RANGES = {
     glitch: range({ label: 'Parasites', group: 'matter', min: 0, max: 1, step: 0.01, initial: 0 }),
     flash: range({ label: 'Flash', group: 'matter', min: 0, max: 1, step: 0.01, initial: 0 }),
     speed: range({ label: 'Vitesse', group: 'pattern', min: 0, max: 3, step: 0.05, initial: 1 }),
-    // Zero until its node is added.
-    amount2: range({ label: 'Force', group: 'pattern', min: 0, max: 1, step: 0.01, initial: 0 }),
 }
 
-export type ChoiceKey = keyof typeof CHOICES
-export type RangeKey = keyof typeof RANGES
+export type ChoiceName = keyof typeof CHOICES
+export type RangeName = keyof typeof RANGES
+
+/** With a single deformation, as presets were before version 6. */
+export type FlatSettings
+    = { [K in ChoiceName]: keyof typeof CHOICES[K]['options'] }
+        & Record<RangeName, number>
+        & { palette: Palette, seed: number }
+
+/** The shader needs a limit. */
+export const MAX_COUNT = 8
+export type DeformationId = `deformation-${number}`
+export type WaveId = `wave-${number}`
+
+/** Settings that each deformation has. Elsewhere, there is one of each. */
+type Own = 'field' | 'effect' | 'amount'
+export type ChoiceKey = Exclude<ChoiceName, Own> | `${DeformationId}.field` | `${DeformationId}.effect`
+export type RangeKey = Exclude<RangeName, Own> | `${DeformationId}.amount`
 
 export type Settings
-    = { [K in ChoiceKey]: keyof typeof CHOICES[K]['options'] }
-        & Record<RangeKey, number>
-        & { palette: Palette, seed: number }
+    = Omit<FlatSettings, Own>
+        & { [K in `${DeformationId}.field`]: FlatSettings['field'] }
+        & { [K in `${DeformationId}.effect`]: FlatSettings['effect'] }
+        & { [K in `${DeformationId}.amount`]: number }
+
+/** What a setting is, whichever node holds it: `deformation-2.field` is a `field`. */
+export const nameOf = (key: string) => key.slice(key.indexOf('.') + 1)
+export const choiceOf = (key: ChoiceKey) => CHOICES[nameOf(key) as ChoiceName]
+export const rangeOf = (key: RangeKey) => RANGES[nameOf(key) as RangeName]
+
+/** In the order they apply. */
+export const deformationsOf = (settings: Settings) =>
+    keysOf(settings).filter(key => key.endsWith('.field')).map(key => key.slice(0, key.indexOf('.')) as DeformationId).sort()
 
 export const SEED_MAX = 20
 
@@ -82,15 +97,16 @@ export const keysOf = <T extends object>(source: T) => Object.keys(source) as (k
 
 export const CHOICE_KEYS = keysOf(CHOICES)
 export const RANGE_KEYS = keysOf(RANGES)
+const OWN: string[] = ['field', 'effect', 'amount'] satisfies Own[]
+export const SHARED_CHOICES = CHOICE_KEYS.filter((key): key is Exclude<ChoiceName, Own> => !OWN.includes(key))
+export const SHARED_RANGES = RANGE_KEYS.filter((key): key is Exclude<RangeName, Own> => !OWN.includes(key))
 
-export const DEFAULT_SETTINGS: Settings = {
+export const DEFAULT_SETTINGS: FlatSettings = {
     shape: 'taper',
     grid: 'columns',
     field: 'waves',
     effect: 'shift',
-    field2: 'noise',
-    effect2: 'size',
     palette: PALETTES.blue,
     seed: 1.7,
-    ...Object.fromEntries(RANGE_KEYS.map(key => [key, RANGES[key].initial])) as Record<RangeKey, number>,
+    ...Object.fromEntries(RANGE_KEYS.map(key => [key, RANGES[key].initial])) as Record<RangeName, number>,
 }

@@ -80,7 +80,7 @@ nombreuses.
 
 **Déformation** :
 Ce qui fait varier les formes d'un endroit à l'autre de l'image. Il peut y en
-avoir deux, chacune avec ses zones, son action et sa force.
+avoir plusieurs, chacune avec ses zones, son onde, son action et sa force.
 
 **Zones** :
 La carte des endroits forts et faibles de l'image. Décalage agit surtout là où la
@@ -98,13 +98,16 @@ L'ampleur de l'action.
 _À éviter_ : amplitude
 
 **Onde** :
-Ce qui modifie les zones des deux déformations, du centre vers les bords, en
-suivant une source : haute, elle les rend fortes ; basse, elle les affaiblit. Elle
-ne se voit pas sans déformation.
+Ce qui modifie les zones des déformations auxquelles elle est reliée, du centre
+vers les bords. Seule, elle ne se voit pas. Une déformation n'en reçoit qu'une.
 _À éviter_ : déformation
 
+**Niveau** :
+Ce que l'onde transporte, en suivant une source : haut, il rend les zones fortes ;
+bas, il les affaiblit.
+
 **Mouvement** :
-Ce qui bouge seul dans l'image : les zones, l'onde et les parasites.
+Ce qui bouge seul dans l'image : les zones, les ondes et les parasites.
 
 **Vitesse** :
 L'allure du mouvement.

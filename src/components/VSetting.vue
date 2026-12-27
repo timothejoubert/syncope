@@ -3,7 +3,8 @@ import { computed } from 'vue'
 import { useGraph } from '~/composables/use-graph'
 import { useSession } from '~/composables/use-session'
 import { isLinkKey, type TargetKey } from '~/constants/graph'
-import { TARGET_HINTS } from '~/constants/hints'
+import { SETTING_HINTS } from '~/constants/hints'
+import { nameOf } from '~/constants/settings'
 import { sourceNames } from '~/utils/source-names'
 import VConnector from '~/components/VConnector.vue'
 
@@ -18,7 +19,7 @@ const props = defineProps<{
 const { session } = useSession()
 const { sourcesOf } = useGraph()
 const linked = computed(() => {
-    const names = sourceNames(session.value.sources)
+    const names = sourceNames(session.value)
     return sourcesOf(props.name).map(id => names[id]).join(', ')
 })
 </script>
@@ -36,7 +37,7 @@ const linked = computed(() => {
             :class="$style.connector"
         />
         <span
-            :title="hint ?? TARGET_HINTS[name]"
+            :title="hint ?? SETTING_HINTS[nameOf(name) as keyof typeof SETTING_HINTS]"
         >
             {{ label }}
             <span

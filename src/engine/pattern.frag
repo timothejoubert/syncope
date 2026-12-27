@@ -1,9 +1,14 @@
 // The version line and the SHAPE_, GRID_, FIELD_ and EFFECT_ constants are added by create-renderer.ts.
 precision highp float;
 uniform vec2 res;
-uniform float px, time, seed, density, amount, gradient, grain, dither, glitch, flash, amount2;
-uniform float sound, offset, history[128];
-uniform int shape, grid, field, effect, field2, effect2;
+uniform float px, time, seed, density, gradient, grain, dither, glitch, flash;
+uniform int shape, grid;
+// Deformations: an action is applied at one of three moments, to the cells, to the shape, or to what shows.
+uniform int count, zones[MAX_COUNT], actions[MAX_COUNT];
+uniform float amounts[MAX_COUNT];
+// The wave each one receives. How much it replaces the zones, where its second level sits, and its levels, one row each.
+uniform float mixes[MAX_COUNT], offsets[MAX_COUNT];
+uniform highp sampler2D levels;
 uniform vec3 bg, mid, top;
 out vec4 color;
 
@@ -22,55 +27,49 @@ float bayer2(vec2 a) { a = floor(a); return fract(a.x / 2. + a.y * a.y * .75); }
 float bayer8(vec2 a) { return bayer2(.25 * a) * .0625 + bayer2(.5 * a) * .25 + bayer2(a); }
 
 // Sound level heard at this distance: older sound sits further from the centre.
-float echo(float dist) {
+float echo(int wave, float dist) {
     float at = dist * 110.;
     // The first level is at the centre, the second one at `offset`, then one per cell.
+    float offset = offsets[wave];
     at = min(at < offset ? at / offset : at - offset + 1., 126.);
     int i = int(at);
-    return mix(history[i], history[i + 1], fract(at));
+    return mix(texelFetch(levels, ivec2(i, wave), 0).r, texelFetch(levels, ivec2(i + 1, wave), 0).r, fract(at));
 }
 
 const float TURN = 6.2832;
 vec2 direction(float angle) { return vec2(cos(angle), sin(angle)); }
 
-float restField(int zones, vec2 p, vec2 centre) {
-    if (zones == FIELD_WAVES) return .5 + .5 * sin(p.x * 5.5 + seed + time * .5 + 1.4 * sin(p.y * 5. + seed * 2. - time * .3));
-    if (zones == FIELD_NOISE) return smoothstep(.15, .85, noise(p * 3.2 + seed * 7. + time * .15));
-    if (zones == FIELD_DIAGONAL) return .5 + .5 * sin((p.x + p.y) * 9. + seed - time * .6);
-    if (zones == FIELD_INTERFERENCE) {
+float restField(int map, vec2 p, vec2 centre) {
+    if (map == FIELD_WAVES) return .5 + .5 * sin(p.x * 5.5 + seed + time * .5 + 1.4 * sin(p.y * 5. + seed * 2. - time * .3));
+    if (map == FIELD_NOISE) return smoothstep(.15, .85, noise(p * 3.2 + seed * 7. + time * .15));
+    if (map == FIELD_DIAGONAL) return .5 + .5 * sin((p.x + p.y) * 9. + seed - time * .6);
+    if (map == FIELD_INTERFERENCE) {
         vec2 source = direction(seed) * .45;
         return .5 + .25 * (sin(length(p - centre - source) * 24. - time) + sin(length(p - centre + source) * 24. - time * 1.1));
     }
-    if (zones == FIELD_BLOCKS) {
+    if (map == FIELD_BLOCKS) {
         vec2 block = floor((p - centre) * 5.) + floor(seed * 10.);
         return smoothstep(.3, .7, .5 + .5 * sin(TURN * hash(block) + time * (.4 + hash(block + 9.))));
     }
     return .5 + .5 * cos(length(p - centre) * 13. - time * .8 + seed);
 }
 
-float fieldAt(int zones, vec2 p, vec2 centre) {
-    float f = restField(zones, p, centre);
-    if (sound == 0.) return f;
-    float dist = zones == FIELD_WAVES ? abs(p.x - centre.x + .06 * sin(p.y * 5. + seed)) : length(p - centre);
-    return mix(f, mix(f * .35, 1., echo(dist)), sound);
+float fieldAt(int i, vec2 p, vec2 centre) {
+    float f = restField(zones[i], p, centre);
+    if (mixes[i] == 0.) return f;
+    float dist = zones[i] == FIELD_WAVES ? abs(p.x - centre.x + .06 * sin(p.y * 5. + seed)) : length(p - centre);
+    return mix(f, mix(f * .35, 1., echo(i, dist)), mixes[i]);
 }
 
-// The two deformations. An action is applied at one of three moments: to the cells, to the shape, or to what shows.
-struct Deformation { int zones, action; float amount; };
-Deformation deformationAt(int i) {
-    if (i == 0) return Deformation(field, effect, amount);
-    return Deformation(field2, effect2, amount2);
+bool isRotating() {
+    for (int i = 0; i < count; i++) if (actions[i] == EFFECT_ROTATION) return true;
+    return false;
 }
-
-bool isRotating() { return effect == EFFECT_ROTATION || effect2 == EFFECT_ROTATION; }
 
 // How far the cells slide here.
 float shiftAt(vec2 p, vec2 centre) {
     float shift = 0.;
-    for (int i = 0; i < 2; i++) {
-        Deformation d = deformationAt(i);
-        if (d.action == EFFECT_SHIFT && d.amount > 0.) shift += d.amount * fieldAt(d.zones, p, centre);
-    }
+    for (int i = 0; i < count; i++) if (actions[i] == EFFECT_SHIFT && amounts[i] > 0.) shift += amounts[i] * fieldAt(i, p, centre);
     return shift;
 }
 
@@ -171,29 +170,29 @@ void main() {
     }
 
     bool isNegative = false;
-    float reached[2];
-    for (int i = 0; i < 2; i++) {
-        Deformation d = deformationAt(i);
-        float f = d.amount > 0. ? mix(1., fieldAt(d.zones, middle, centre), d.amount) : 1.;
+    float reached[MAX_COUNT];
+    for (int i = 0; i < count; i++) {
+        int action = actions[i];
+        float f = amounts[i] > 0. ? mix(1., fieldAt(i, middle, centre), amounts[i]) : 1.;
         reached[i] = f;
-        if (d.action == EFFECT_LENGTH) l.y /= mix(.12, 1., f);
-        if (d.action == EFFECT_THICKNESS) l.x /= mix(.12, 1., f);
-        if (d.action == EFFECT_SIZE) l /= mix(.12, 1., f);
-        if (d.action == EFFECT_ROTATION) {
+        if (action == EFFECT_LENGTH) l.y /= mix(.12, 1., f);
+        if (action == EFFECT_THICKNESS) l.x /= mix(.12, 1., f);
+        if (action == EFFECT_SIZE) l /= mix(.12, 1., f);
+        if (action == EFFECT_ROTATION) {
             float a = (f - 1.) * 3.1416;
             vec2 v = vec2(l.x, l.y * aspect) * 1.25;
             v = mat2(cos(a), sin(a), -sin(a), cos(a)) * v;
             l = vec2(v.x, v.y / aspect);
         }
         // Wrapped, so what leans out of a cell comes back from its neighbour.
-        if (d.action == EFFECT_TILT) {
+        if (action == EFFECT_TILT) {
             float x = l.x + (1. - f) * 2. * l.y + .5;
             cell.x += floor(x);
             l.x = fract(x) - .5;
         }
     }
-    for (int i = 0; i < 2; i++) {
-        int action = deformationAt(i).action;
+    for (int i = 0; i < count; i++) {
+        int action = actions[i];
         // Twice negative is positive again.
         if (action == EFFECT_NEGATIVE && reached[i] < .6) isNegative = !isNegative;
         if (action == EFFECT_VANISH) visible *= step(hash(cell + seed) * .7 + .1, reached[i]);

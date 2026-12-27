@@ -1,20 +1,25 @@
 import fragmentSource from '~/engine/pattern.frag?raw'
 import { optionIndex, shaderConstants } from '~/engine/shader-constants'
-import { CHOICE_KEYS, CHOICES, RANGE_KEYS, type Settings } from '~/constants/settings'
+import { CHOICES, deformationsOf, MAX_COUNT, SHARED_CHOICES, SHARED_RANGES, type DeformationId, type Settings } from '~/constants/settings'
 
 export const HISTORY_LENGTH = 128
 
-export interface Frame {
-    time: number
-    /** How much the travelling wave replaces the resting field, from 0 to 1. */
-    wave: number
-    /** Recent levels of the wave signal, newest first. */
+export interface WaveFrame {
+    /** How much the wave replaces the resting zones, from 0 to 1. */
+    mix: number
+    /** Recent levels, newest first. */
     history: Float32Array
     /** Distance of the second level from the centre, in cells: see `travel-wave.ts`. */
     offset: number
 }
 
-export const STILL: Frame = { time: 0, wave: 0, history: new Float32Array(HISTORY_LENGTH), offset: 0 }
+export interface Frame {
+    time: number
+    /** The wave that each deformation receives, if any. */
+    waves: Partial<Record<DeformationId, WaveFrame>>
+}
+
+export const STILL: Frame = { time: 0, waves: {} }
 
 const VERTEX = `#version 300 es
 in vec2 pos;
@@ -47,6 +52,12 @@ function createProgram(gl: WebGL2RenderingContext) {
     gl.enableVertexAttribArray(position)
     gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0)
 
+    // Levels go through a texture: as uniforms, a few waves would exceed what every device guarantees.
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture())
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.R32F, HISTORY_LENGTH, MAX_COUNT)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
+
     const locations = new Map<string, WebGLUniformLocation | null>()
     return (name: string) => {
         if (!locations.has(name)) locations.set(name, gl.getUniformLocation(program, name))
@@ -68,7 +79,7 @@ export function createRenderer() {
 
     return {
         /** `pixelRatio` is the number of canvas pixels per CSS pixel: grain and dots keep their size. */
-        paint(canvas: HTMLCanvasElement, settings: Settings, { time, wave, history, offset }: Frame, pixelRatio: number) {
+        paint(canvas: HTMLCanvasElement, settings: Settings, { time, waves }: Frame, pixelRatio: number) {
             const { width, height } = canvas
             if (!width || !height || gl.isContextLost()) return
             if (buffer.width !== width || buffer.height !== height) Object.assign(buffer, { width, height })
@@ -78,11 +89,21 @@ export function createRenderer() {
             gl.uniform1f(uniform('px'), pixelRatio)
             gl.uniform1f(uniform('time'), time)
             gl.uniform1f(uniform('seed'), settings.seed)
-            gl.uniform1f(uniform('sound'), wave)
-            gl.uniform1fv(uniform('history[0]'), history)
-            gl.uniform1f(uniform('offset'), offset)
-            for (const key of RANGE_KEYS) gl.uniform1f(uniform(key), settings[key])
-            for (const key of CHOICE_KEYS) gl.uniform1i(uniform(key), optionIndex(CHOICES[key].options, settings[key]))
+            for (const key of SHARED_RANGES) gl.uniform1f(uniform(key), settings[key])
+            for (const key of SHARED_CHOICES) gl.uniform1i(uniform(key), optionIndex(CHOICES[key].options, settings[key]))
+
+            const deformations = deformationsOf(settings).slice(0, MAX_COUNT)
+            gl.uniform1i(uniform('count'), deformations.length)
+            deformations.forEach((id, i) => {
+                gl.uniform1i(uniform(`zones[${i}]`), optionIndex(CHOICES.field.options, settings[`${id}.field`] ?? ''))
+                gl.uniform1i(uniform(`actions[${i}]`), optionIndex(CHOICES.effect.options, settings[`${id}.effect`] ?? ''))
+                gl.uniform1f(uniform(`amounts[${i}]`), settings[`${id}.amount`] ?? 0)
+                const wave = waves[id]
+                gl.uniform1f(uniform(`mixes[${i}]`), wave?.mix ?? 0)
+                if (!wave) return
+                gl.uniform1f(uniform(`offsets[${i}]`), wave.offset)
+                gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, i, HISTORY_LENGTH, 1, gl.RED, gl.FLOAT, wave.history)
+            })
             const [background, middle, top] = settings.palette
             gl.uniform3f(uniform('bg'), ...toRgb(background))
             gl.uniform3f(uniform('mid'), ...toRgb(middle))

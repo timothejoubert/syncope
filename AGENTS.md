@@ -15,16 +15,21 @@ réponses ; le mettre à jour dès qu'un terme change.
 
 Essai d'une interface en nodes, dans un dossier à part (`git worktree`), à
 fusionner ou à jeter. `main` garde le panneau. Ici, les mouvements sont un
-graphe (session version 5, `src/constants/graph.ts`) : des sources envoient une
+graphe (session version 6, `src/constants/graph.ts`) : des sources envoient une
 valeur de 0 à 1 aux entrées des effets, et chaque entrée garde ses limites.
 Plusieurs sources sur une entrée se mélangent en moyenne pondérée, donc les
 limites tiennent toujours ; sur un choix, chacune déclenche un changement.
+Ondes et déformations sont multiples, jusqu'à `MAX_COUNT` de chaque (limite du
+shader) : leurs réglages portent l'id du node (`deformation-2.field`), et `nameOf`
+en donne la description. Une onde ne se relie qu'à l'entrée Onde d'une
+déformation, qui n'en reçoit qu'une (`waves`, `canLink`). Le shader applique les
+déformations par étape (Cellules, Forme, Affichage), puis par numéro.
 Un lien se fait en tirant un câble, ou en choisissant ses deux bouts l'un après
 l'autre (clic ou Entrée, `src/composables/use-linking.ts`) : c'est le seul accès
 au clavier.
 Les noms affichés diffèrent parfois des clés (`grid` = Disposition, `field` =
 Zones, `effect` = Action) : les clés sont dans les presets, ne pas les renommer.
-`src/utils/parse-graph.ts` convertit les presets de `main` ; l'inverse n'existe
+`src/utils/parse-graph.ts` convertit les presets de `main` et des versions précédentes ; l'inverse n'existe
 pas : un preset écrit ici ne s'ouvre pas correctement là-bas. Les
 réactions, les sections et les drops ne sont pas branchés. Vue Flow gère déplacement et
 câbles ; `src/composables/use-graph.ts` porte les changements du graphe.

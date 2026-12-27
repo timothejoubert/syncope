@@ -8,8 +8,8 @@ const CABLES = 96
 
 const COLUMNS = 3
 
-/** Sources in a first column, then effects in columns of similar height. */
-export function layOut(sources: Box[], effects: Box[]): Record<string, Position> {
+/** Sources in a first column, waves in a second one, since they go from sources to effects, then effects in columns of similar height. */
+export function layOut(sources: Box[], waves: Box[], effects: Box[]): Record<string, Position> {
     const share = effects.reduce((sum, { height }) => sum + height + GAP, 0) / COLUMNS
     const columns: Box[][] = Array.from({ length: COLUMNS }, () => [])
     let filled = 0
@@ -20,7 +20,7 @@ export function layOut(sources: Box[], effects: Box[]): Record<string, Position>
     }
     const positions: Record<string, Position> = {}
     let x = 0
-    for (const column of [sources, ...columns]) {
+    for (const column of [sources, waves, ...columns]) {
         let y = 0
         for (const { id, height } of column) {
             positions[id] = { x, y }

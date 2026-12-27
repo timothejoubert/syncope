@@ -1,5 +1,5 @@
-import type { Limits, MotionKey } from '~/constants/motions'
-import { CHOICE_KEYS, keysOf, RANGE_KEYS, RANGES, type ChoiceKey, type RangeKey } from '~/constants/settings'
+import { MOTION_RANGES, type Limits } from '~/constants/motions'
+import { CHOICE_KEYS, choiceOf, keysOf, MAX_COUNT, nameOf, RANGE_KEYS, rangeOf, SHARED_RANGES, type ChoiceKey, type ChoiceName, type DeformationId, type Range, type RangeKey, type RangeName, type WaveId } from '~/constants/settings'
 import type { SignalKey } from '~/constants/signals'
 
 export const SOURCE_TYPES = { sound: 'Son', rhythm: 'Rythme', random: 'Aléatoire', alternate: 'Va-et-vient' }
@@ -51,50 +51,92 @@ export interface Input {
     parts: Part[]
 }
 
+/** Values that a source moves. The level is what a wave carries. */
+export type MotionKey = RangeKey | `${WaveId}.level`
+export const isLevel = (key: TargetKey): key is `${WaveId}.level` => nameOf(key) === 'level'
+export const motionOf = (key: MotionKey): Range => isLevel(key) ? { ...MOTION_RANGES.wave, group: 'pattern', initial: 0 } : rangeOf(key)
+
 /** `null` means not linked: the setting keeps its own value. */
 export type Inputs = Record<MotionKey, Input | null>
 
 /** Settings with a list of options: a source moves them from one to another. */
 export type LinkKey = ChoiceKey | 'palette'
-export const LINK_KEYS: LinkKey[] = [...CHOICE_KEYS, 'palette']
+const LINKS: string[] = [...CHOICE_KEYS, 'palette']
+export const isLinkKey = (key: TargetKey): key is LinkKey => LINKS.includes(nameOf(key))
 
 /** Ids of the sources that change each choice. The allowed options are in `variations`. */
 export type Links = Record<LinkKey, string[]>
 
-/** Everything a cable can reach. */
-export type TargetKey = MotionKey | LinkKey
+/** Where a deformation receives a wave. */
+export type WaveKey = `${DeformationId}.wave`
+export const isWaveKey = (key: TargetKey): key is WaveKey => nameOf(key) === 'wave'
+/** The wave that each deformation receives, if any. */
+export type Waves = Partial<Record<DeformationId, WaveId>>
 
+/** Everything a cable can reach. */
+export type TargetKey = MotionKey | LinkKey | WaveKey
+
+/** `source` is the id of a source, or of a wave towards a deformation. */
 export interface Cable { key: TargetKey, source: string }
-export const isLinkKey = (key: TargetKey): key is LinkKey => (LINK_KEYS as TargetKey[]).includes(key)
+
+type SharedRange = typeof SHARED_RANGES[number]
 
 interface Effect {
     label: string
-    choices: LinkKey[]
-    inputs: MotionKey[]
+    /** In the order the shader uses them. */
+    settings: (ChoiceName | RangeName | 'palette' | 'wave' | 'level')[]
     /** Settings that show the effect: their values when added, and zero without it. An effect with none is always there. */
-    start?: Partial<Record<RangeKey, number>>
+    start?: Partial<Record<SharedRange, number>>
+    /** Each one added has its own settings, after its id: `deformation-2.field`. */
+    isMultiple?: boolean
 }
 
 const effect = (settings: Effect) => settings
 
 /** One node per part of the shader. */
 export const EFFECTS = {
-    pattern: effect({ label: 'Motif', choices: ['shape', 'grid'], inputs: ['density'] }),
-    deformation: effect({ label: 'Déformation 1', choices: ['field', 'effect'], inputs: ['amount'], start: { amount: RANGES.amount.initial } }),
-    deformation2: effect({ label: 'Déformation 2', choices: ['field2', 'effect2'], inputs: ['amount2'], start: { amount2: RANGES.amount.initial } }),
-    // Changes the zones of both deformations: it shows nothing without one.
-    wave: effect({ label: 'Onde', choices: [], inputs: ['wave'] }),
-    motion: effect({ label: 'Mouvement', choices: [], inputs: ['speed'] }),
-    color: effect({ label: 'Couleur', choices: ['palette'], inputs: ['gradient'] }),
-    matter: effect({ label: 'Matière', choices: [], inputs: ['grain', 'dither'] }),
-    glitch: effect({ label: 'Parasites', choices: [], inputs: ['glitch'], start: { glitch: 0.5 } }),
-    flash: effect({ label: 'Flash', choices: [], inputs: ['flash'], start: { flash: 0.3 } }),
+    pattern: effect({ label: 'Motif', settings: ['shape', 'grid', 'density'] }),
+    wave: effect({ label: 'Onde', settings: ['level'], isMultiple: true }),
+    deformation: effect({ label: 'Déformation', settings: ['field', 'wave', 'effect', 'amount'], isMultiple: true }),
+    motion: effect({ label: 'Mouvement', settings: ['speed'] }),
+    color: effect({ label: 'Couleur', settings: ['palette', 'gradient'] }),
+    matter: effect({ label: 'Matière', settings: ['grain', 'dither'] }),
+    glitch: effect({ label: 'Parasites', settings: ['glitch'], start: { glitch: 0.5 } }),
+    flash: effect({ label: 'Flash', settings: ['flash'], start: { flash: 0.3 } }),
 }
-export type EffectKey = keyof typeof EFFECTS
-export const targetsOf = (key: EffectKey): TargetKey[] => [...EFFECTS[key].choices, ...EFFECTS[key].inputs]
-export const EFFECT_KEYS = keysOf(EFFECTS)
-/** Tells apart settings with the same name in two nodes. */
-export const effectOf = (key: TargetKey) => EFFECT_KEYS.find(effect => targetsOf(effect).includes(key))
+export type EffectType = keyof typeof EFFECTS
+export const EFFECT_TYPES = keysOf(EFFECTS)
+/** What a deformation added by hand starts with: something else than the first one. */
+export const NEW_DEFORMATION = { field: 'noise', effect: 'size', amount: 0.7 } as const
+
+/** Id of a node. */
+export type EffectId = Exclude<EffectType, 'wave' | 'deformation'> | WaveId | DeformationId
+export const typeOf = (id: EffectId) => id.split('-')[0] as EffectType
+export const isDeformation = (id: string): id is DeformationId => id.startsWith('deformation-')
+export const isWave = (id: string): id is WaveId => id.startsWith('wave-')
+const rankOf = (id: EffectId) => Number(id.split('-')[1] ?? 0)
+
+export function isEffectId(value: unknown): value is EffectId {
+    if (typeof value !== 'string') return false
+    const [type = '', rank] = value.split('-')
+    if (!Object.hasOwn(EFFECTS, type)) return false
+    if (!EFFECTS[type as EffectType].isMultiple) return value === type
+    return value === `${type}-${Number(rank)}` && Number.isInteger(Number(rank)) && Number(rank) >= 1 && Number(rank) <= MAX_COUNT
+}
+
+export const effectLabel = (id: EffectId) => EFFECTS[typeOf(id)].isMultiple ? `${EFFECTS[typeOf(id)].label} ${rankOf(id)}` : EFFECTS[typeOf(id)].label
+export const isRemovable = (id: EffectId) => !!EFFECTS[typeOf(id)].isMultiple || !!EFFECTS[typeOf(id)].start
+export const targetsOf = (id: EffectId) => EFFECTS[typeOf(id)].settings.map(name => EFFECTS[typeOf(id)].isMultiple ? `${id}.${name}` : name) as TargetKey[]
+export const nodeOf = (key: TargetKey) => (key.includes('.') ? key.slice(0, key.indexOf('.')) : EFFECT_TYPES.find(type => (EFFECTS[type].settings as string[]).includes(key))) as EffectId
+
+/** In the order of the shader, which the layout follows. */
+export const sortEffects = (ids: EffectId[]) =>
+    [...new Set(ids)].sort((a, b) => EFFECT_TYPES.indexOf(typeOf(a)) - EFFECT_TYPES.indexOf(typeOf(b)) || rankOf(a) - rankOf(b))
+
+export const settingLabel = (key: TargetKey) => key === 'palette' ? 'Palette' : isWaveKey(key) ? 'Onde' : isLinkKey(key) ? choiceOf(key as ChoiceKey).label : motionOf(key).label
+
+/** A wave only goes to a deformation, which takes nothing else there. */
+export const canLink = ({ key, source }: Cable) => isWaveKey(key) === isWave(source)
 
 /** Random sources made from a setting reuse its position as path, so new ones start after. */
 export const FIRST_FREE_PATH = RANGE_KEYS.length

@@ -7,9 +7,7 @@ import { useCollapsed } from '~/composables/use-collapsed'
 import { useGraph } from '~/composables/use-graph'
 import { useLinking } from '~/composables/use-linking'
 import { useSession } from '~/composables/use-session'
-import { EFFECT_KEYS, effectOf, EFFECTS, isLinkKey, SOURCE_TYPES, targetsOf, type Cable, type EffectKey, type TargetKey } from '~/constants/graph'
-import { MOTION_RANGES } from '~/constants/motions'
-import { CHOICES } from '~/constants/settings'
+import { canLink, EFFECT_TYPES, effectLabel, EFFECTS, isWave, isWaveKey, nodeOf, settingLabel, SOURCE_TYPES, targetsOf, type Cable, type EffectId, type TargetKey } from '~/constants/graph'
 import { layOut, makeRoom } from '~/utils/lay-out'
 import { sourceNames } from '~/utils/source-names'
 import VCable from '~/components/VCable.vue'
@@ -17,7 +15,7 @@ import VEffectNode from '~/components/VEffectNode.vue'
 import VSourceNode from '~/components/VSourceNode.vue'
 
 const { session } = useSession()
-const { addSource, addEffect, sourcesOf, link, remove } = useGraph()
+const { addSource, nextId, addEffect, sourcesOf, link, remove } = useGraph()
 const { start, cancel } = useLinking()
 const { dimensions, screenToFlowCoordinate, vueFlowRef, getNodes, getSelectedNodes, getSelectedEdges, addSelectedNodes, removeSelectedElements, updateNodeInternals, fitView } = useVueFlow()
 
@@ -28,12 +26,8 @@ const nodes = computed(() => [
     ...session.value.sources.map(({ id }) => ({ id, type: 'source', position: positionOf(id), dragHandle: '.v-node-handle' })),
     ...session.value.effects.map(id => ({ id, type: 'effect', position: positionOf(id), dragHandle: '.v-node-handle' })),
 ])
-const names = computed(() => sourceNames(session.value.sources))
-const labelOf = (key: TargetKey) => {
-    const label = key === 'palette' ? 'Palette' : isLinkKey(key) ? CHOICES[key].label : MOTION_RANGES[key].label
-    const effect = effectOf(key)
-    return effect ? `${label} (${EFFECTS[effect].label})` : label
-}
+const names = computed(() => sourceNames(session.value))
+const labelOf = (key: TargetKey) => `${settingLabel(key)} (${effectLabel(nodeOf(key))})`
 const edges = computed(() => session.value.effects.flatMap(target => targetsOf(target).flatMap(key =>
     sourcesOf(key).map(source => ({
         id: `${key}:${source}`,
@@ -45,7 +39,11 @@ const edges = computed(() => session.value.effects.flatMap(target => targetsOf(t
         ariaLabel: `${names.value[source]} vers ${labelOf(key)}`,
     })))))
 const sources = computed(() => Object.fromEntries(session.value.sources.map(source => [source.id, source])))
-const missing = computed(() => EFFECT_KEYS.filter(key => !session.value.effects.includes(key)))
+/** Those that can still be added, with the id each would take. */
+const addable = computed(() => EFFECT_TYPES.flatMap((type) => {
+    const id = nextId(type)
+    return id ? [{ id, label: EFFECTS[type].label }] : []
+}))
 
 const cableOf = ({ source, targetHandle }: Pick<Connection, 'source' | 'targetHandle'>): Cable => ({ key: targetHandle as TargetKey, source })
 
@@ -120,7 +118,11 @@ function toggleAll() {
 
 async function tidy() {
     const boxes = getNodes.value.map(({ id, type, dimensions }) => ({ id, type, ...dimensions }))
-    session.value.positions = layOut(boxes.filter(({ type }) => type === 'source'), boxes.filter(({ type }) => type === 'effect'))
+    session.value.positions = layOut(
+        boxes.filter(({ type }) => type === 'source'),
+        boxes.filter(({ id }) => isWave(id)),
+        boxes.filter(({ id, type }) => type === 'effect' && !isWave(id)),
+    )
     await nextTick()
     frameAll()
 }
@@ -147,9 +149,10 @@ watch(edges, async () => {
 
 const hint = computed(() => {
     if (!start.value) return ''
-    return 'source' in start.value
-        ? `${names.value[start.value.source]} : choisis le paramètre à relier ou à débrancher. Échap pour annuler.`
-        : `${labelOf(start.value.key)} : choisis la source à relier ou à débrancher. Échap pour annuler.`
+    const [name, other] = 'source' in start.value
+        ? [names.value[start.value.source], isWave(start.value.source) ? 'l’entrée Onde de la déformation' : 'le paramètre']
+        : [labelOf(start.value.key), isWaveKey(start.value.key) ? 'l’onde' : 'la source']
+    return `${name} : choisis ${other} à relier ou à débrancher. Échap pour annuler.`
 })
 function cancelOutside({ target }: MouseEvent) {
     if (!(target as Element).closest('.vue-flow__handle')) cancel()
@@ -174,6 +177,7 @@ onKeyStroke(['Backspace', 'Delete'], (event) => {
         :max-zoom="1.5"
         :edge-updater-radius="14"
         :connection-radius="30"
+        :is-valid-connection="connection => canLink(cableOf(connection))"
         pan-on-scroll
         elevate-edges-on-select
         @init="frameAll"
@@ -196,7 +200,7 @@ onKeyStroke(['Backspace', 'Delete'], (event) => {
         </template>
         <template #node-effect="{ id, selected }">
             <VEffectNode
-                :name="id as EffectKey"
+                :name="id as EffectId"
                 :is-selected="selected"
                 @remove="remove([id])"
             />
@@ -236,19 +240,19 @@ onKeyStroke(['Backspace', 'Delete'], (event) => {
                 </button>
             </div>
             <div
-                v-if="missing.length"
+                v-if="addable.length"
                 role="group"
                 aria-label="Ajouter un effet"
                 :class="$style.group"
             >
                 <span aria-hidden="true">Effets</span>
                 <button
-                    v-for="key in missing"
-                    :key="key"
+                    v-for="{ id, label } in addable"
+                    :key="id"
                     type="button"
-                    @click="select(addEffect(key, middle()))"
+                    @click="select(addEffect(id, middle()))"
                 >
-                    + {{ EFFECTS[key].label }}
+                    + {{ label }}
                 </button>
             </div>
         </Panel>

@@ -1,10 +1,11 @@
 import { createGlobalState } from '@vueuse/core'
 import { useCollapsed } from '~/composables/use-collapsed'
 import { useSession } from '~/composables/use-session'
-import { EFFECT_KEYS, EFFECTS, FIRST_FREE_PATH, isLinkKey, LINK_KEYS, soundSource, targetsOf, WEIGHTS, type Cable, type EffectKey, type LinkKey, type Position, type Source, type SourceType, type TargetKey } from '~/constants/graph'
-import { MOTION_KEYS, reachFrom, SECONDS } from '~/constants/motions'
-import { DEFAULT_SETTINGS, keysOf } from '~/constants/settings'
-import { openVariations, withPalette } from '~/utils/variations'
+import { canLink, EFFECTS, FIRST_FREE_PATH, isDeformation, isLevel, isLinkKey, isRemovable, isWave, isWaveKey, NEW_DEFORMATION, nodeOf, sortEffects, soundSource, targetsOf, typeOf, WEIGHTS, type Cable, type EffectId, type EffectType, type LinkKey, type Position, type Source, type SourceType, type TargetKey } from '~/constants/graph'
+import { reachFrom, SECONDS } from '~/constants/motions'
+import { PALETTES } from '~/constants/palettes'
+import { choiceOf, keysOf, MAX_COUNT, nameOf, type DeformationId, type RangeName } from '~/constants/settings'
+import { withPalette } from '~/utils/variations'
 
 /** Changes to the graph. Each one can be undone. */
 export const useGraph = createGlobalState(() => {
@@ -31,46 +32,75 @@ export const useGraph = createGlobalState(() => {
         return source.id
     }
 
-    function addEffect(key: EffectKey, position: Position) {
-        remember()
-        const { settings, effects, positions } = session.value
-        Object.assign(settings, EFFECTS[key].start)
-        positions[key] = position
-        // In the order of the shader, which the layout follows.
-        session.value.effects = EFFECT_KEYS.filter(effect => effect === key || effects.includes(effect))
-        return key
+    /** A deformation or a wave takes the first free number. `null` when there are as many as the shader can take. */
+    function nextId(type: EffectType) {
+        const { effects } = session.value
+        const ids = EFFECTS[type].isMultiple ? Array.from({ length: MAX_COUNT }, (_, i) => `${type}-${i + 1}`) : [type]
+        return (ids as EffectId[]).find(id => !effects.includes(id)) ?? null
     }
 
-    const sourcesOf = (key: TargetKey) => {
-        const { inputs, links } = session.value
-        return isLinkKey(key) ? links[key] : inputs[key]?.parts.map(({ source }) => source) ?? []
+    function addEffect(id: EffectId, position: Position) {
+        remember()
+        const { settings, variations, inputs, links, effects, positions } = session.value
+        Object.assign(settings, EFFECTS[typeOf(id)].start)
+        if (isDeformation(id)) for (const [name, value] of Object.entries(NEW_DEFORMATION)) Object.assign(settings, { [`${id}.${name}`]: value })
+        for (const key of targetsOf(id)) {
+            if (isWaveKey(key)) continue
+            if (isLinkKey(key)) {
+                links[key] ??= []
+                variations[key] ??= null
+            }
+            else inputs[key] ??= null
+        }
+        positions[id] = position
+        session.value.effects = sortEffects([...effects, id])
+        return id
+    }
+
+    const sourcesOf = (key: TargetKey): string[] => {
+        const { inputs, links, waves } = session.value
+        if (isWaveKey(key)) {
+            const wave = waves[nodeOf(key) as DeformationId]
+            return wave ? [wave] : []
+        }
+        return isLinkKey(key) ? links[key] ?? [] : inputs[key]?.parts.map(({ source }) => source) ?? []
     }
 
     function unlink({ key, source }: Cable) {
-        const { inputs, links, variations } = session.value
-        if (isLinkKey(key)) {
-            links[key] = links[key].filter(id => id !== source)
-            if (!links[key].length) variations[key] = null
+        const { inputs, links, variations, waves } = session.value
+        if (isWaveKey(key)) {
+            Reflect.deleteProperty(waves, nodeOf(key))
             return
         }
-        const parts = inputs[key]?.parts.filter(part => part.source !== source) ?? []
-        if (inputs[key]) inputs[key] = parts.length ? { ...inputs[key], parts } : null
+        if (isLinkKey(key)) {
+            const left = links[key]?.filter(id => id !== source) ?? []
+            Object.assign(links, { [key]: left })
+            if (!left.length) Object.assign(variations, { [key]: null })
+            return
+        }
+        const input = inputs[key]
+        if (!input) return
+        const parts = input.parts.filter(part => part.source !== source)
+        inputs[key] = parts.length ? { ...input, parts } : null
     }
 
     /** Keeps the options already allowed, or allows them all. */
     function allow(key: LinkKey) {
-        const { settings } = session.value
-        // Each choice has its own option type.
-        const variations = session.value.variations as Record<LinkKey, unknown[] | null>
-        const open = openVariations()
-        variations[key] ??= key === 'palette' ? withPalette(open.palette ?? [], settings.palette) : open[key]
+        const { settings, variations } = session.value
+        const open = key === 'palette' ? withPalette(Object.values(PALETTES), settings.palette) : keysOf(choiceOf(key).options)
+        Object.assign(variations, { [key]: variations[key] ?? open })
     }
 
     function plug({ key, source }: Cable) {
-        const { inputs, links, settings } = session.value
+        const { inputs, links, settings, waves } = session.value
+        if (isWaveKey(key)) {
+            // A deformation takes one wave: the new one replaces it.
+            if (isWave(source)) waves[nodeOf(key) as DeformationId] = source
+            return
+        }
         if (isLinkKey(key)) {
             allow(key)
-            links[key] = [...links[key], source]
+            Object.assign(links, { [key]: [...links[key] ?? [], source] })
             return
         }
         const input = inputs[key]
@@ -78,13 +108,13 @@ export const useGraph = createGlobalState(() => {
             input.parts.push({ source, weight: WEIGHTS.max, isInverted: false })
             return
         }
-        const { limits, isInverted } = key === 'wave' ? reachFrom(key, 0, 1) : reachFrom(key, settings[key])
+        const { limits, isInverted } = isLevel(key) ? reachFrom('wave', 0, 1) : reachFrom(nameOf(key) as RangeName, settings[key] ?? 0)
         inputs[key] = { limits, parts: [{ source, weight: WEIGHTS.max, isInverted }] }
     }
 
     /** Adds a source to the ones already linked. `from` is the cable being moved. */
     function link(cable: Cable, from?: Cable) {
-        if (sourcesOf(cable.key).includes(cable.source)) return
+        if (!canLink(cable) || sourcesOf(cable.key).includes(cable.source)) return
         remember()
         if (from) unlink(from)
         plug(cable)
@@ -92,24 +122,27 @@ export const useGraph = createGlobalState(() => {
 
     /** Removes nodes by id, with their cables, and other cables. */
     function remove(nodes: string[], cables: Cable[] = []) {
-        const { settings, sources, effects, positions } = session.value
-        const removed = effects.filter(key => nodes.includes(key) && EFFECTS[key].start !== undefined)
-        const unplugged = [...MOTION_KEYS, ...LINK_KEYS].flatMap(key => sourcesOf(key).map(source => ({ key, source }))).filter(({ key, source }) =>
+        const { settings, sources, effects, positions, inputs, links, variations } = session.value
+        const removed = effects.filter(id => nodes.includes(id) && isRemovable(id))
+        const unplugged = effects.flatMap(targetsOf).flatMap(key => sourcesOf(key).map(source => ({ key, source }))).filter(({ key, source }) =>
             nodes.includes(source)
             || cables.some(cable => cable.key === key && cable.source === source)
-            || removed.some(effect => targetsOf(effect).includes(key)))
+            || removed.includes(nodeOf(key)))
         if (!removed.length && !unplugged.length && !sources.some(({ id }) => nodes.includes(id))) return
         remember()
         unplugged.forEach(unlink)
-        for (const key of removed.flatMap(effect => keysOf(EFFECTS[effect].start ?? {}))) settings[key] = 0
-        // Some actions show even at zero.
-        for (const key of removed.flatMap(effect => EFFECTS[effect].choices)) Object.assign(settings, { [key]: DEFAULT_SETTINGS[key] })
+        for (const id of removed) {
+            for (const key of keysOf(EFFECTS[typeOf(id)].start ?? {})) settings[key] = 0
+            // Its settings go with it: the others stay, at zero, since the shader always reads them.
+            if (EFFECTS[typeOf(id)].isMultiple) for (const key of targetsOf(id)) for (const part of [settings, inputs, links, variations]) Reflect.deleteProperty(part, key)
+        }
         session.value.sources = sources.filter(({ id }) => !nodes.includes(id))
-        session.value.effects = effects.filter(key => !removed.includes(key))
+        session.value.effects = effects.filter(id => !removed.includes(id))
         // A node added later may take the same id, and should open.
-        collapsed.value = collapsed.value.filter(id => !nodes.includes(id) || session.value.effects.includes(id as EffectKey))
-        for (const id of nodes) if (!session.value.effects.includes(id as EffectKey)) Reflect.deleteProperty(positions, id)
+        const isLeft = (id: string) => session.value.effects.some(effect => effect === id)
+        collapsed.value = collapsed.value.filter(id => !nodes.includes(id) || isLeft(id))
+        for (const id of nodes) if (!isLeft(id)) Reflect.deleteProperty(positions, id)
     }
 
-    return { addSource, addEffect, sourcesOf, link, remove }
+    return { addSource, nextId, addEffect, sourcesOf, link, remove }
 })

@@ -2,7 +2,7 @@ import { computed, shallowRef } from 'vue'
 import { createGlobalState } from '@vueuse/core'
 import { useGraph } from '~/composables/use-graph'
 import { useSession } from '~/composables/use-session'
-import { targetsOf, type Cable } from '~/constants/graph'
+import { canLink, targetsOf, type Cable } from '~/constants/graph'
 
 /** Either end of a cable. */
 export type Connector = Pick<Cable, 'source'> | Pick<Cable, 'key'>
@@ -19,7 +19,7 @@ export const useLinking = createGlobalState(() => {
         if (!connector) return null
         const { sources, effects } = session.value
         const isThere = 'source' in connector
-            ? sources.some(({ id }) => id === connector.source)
+            ? [...sources.map(({ id }) => id), ...effects].includes(connector.source)
             : effects.some(effect => targetsOf(effect).includes(connector.key))
         return isThere ? connector : null
     })
@@ -38,7 +38,8 @@ export const useLinking = createGlobalState(() => {
     function pick(connector: Connector) {
         if (isStart(connector)) return cancel()
         const cable = { ...start.value, ...connector }
-        if (!('source' in cable && 'key' in cable)) {
+        // Two ends that do not go together: the last one starts a new cable.
+        if (!('source' in cable && 'key' in cable) || !canLink(cable)) {
             picked.value = connector
             return
         }

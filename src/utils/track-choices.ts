@@ -1,6 +1,6 @@
-import { LINK_KEYS, type LinkKey, type Source } from '~/constants/graph'
+import type { LinkKey, Source } from '~/constants/graph'
 import type { Palette } from '~/constants/palettes'
-import type { Settings } from '~/constants/settings'
+import { keysOf, type Settings } from '~/constants/settings'
 import type { Outputs, Phases } from '~/utils/modulate'
 import type { GraphSession } from '~/utils/parse-graph'
 
@@ -11,7 +11,7 @@ const REARM = 0.5
 /** Seconds. */
 const FADE = 0.6
 
-type Option = Settings[LinkKey]
+type Option = NonNullable<Settings[LinkKey]>
 type Graph = Pick<GraphSession, 'settings' | 'variations' | 'sources' | 'links'>
 
 interface State {
@@ -36,7 +36,7 @@ function mix(from: Palette, to: Palette, progress: number) {
 
 /** Choices cannot follow a value: each signal of their source moves them to another allowed option. */
 export function createChoiceTracker(random: () => number = Math.random) {
-    const states: Partial<Record<LinkKey, State>> = {}
+    const states: Record<string, State> = {}
     const trips: Record<string, number> = {}
     const armed: Record<string, boolean> = {}
     const counts: Record<string, number> = {}
@@ -60,8 +60,9 @@ export function createChoiceTracker(random: () => number = Math.random) {
 
     function stateOf(key: LinkKey, { settings, variations }: Graph) {
         const origin = idOf(settings[key])
-        let state = states[key]
-        if (state?.origin !== origin) state = states[key] = { origin, option: settings[key], isForward: true, progress: 1 }
+        const known = states[key]
+        const state: State = known?.origin === origin ? known : { origin, option: settings[key] as Option, isForward: true, progress: 1 }
+        states[key] = state
         const options: Option[] = variations[key] ?? []
         const index = options.findIndex(option => idOf(option) === idOf(state.option))
         // Its option may have just been unticked.
@@ -96,12 +97,15 @@ export function createChoiceTracker(random: () => number = Math.random) {
             for (const state of Object.values(states)) state.progress = Math.min(state.progress + seconds / FADE, 1)
             for (const source of graph.sources) {
                 if (!hasFired(source, outputs[source.id] ?? 0, phases[source.id] ?? 0)) continue
-                for (const key of LINK_KEYS) if (graph.links[key].includes(source.id)) change(key, source, graph)
+                for (const key of keysOf(graph.links)) if (graph.links[key]?.includes(source.id)) change(key, source, graph)
             }
         },
         /** Current option of every linked choice. */
         read(graph: Graph): Partial<Settings> {
-            return Object.fromEntries(LINK_KEYS.filter(key => graph.links[key].length).map(key => [key, shown(stateOf(key, graph).state)]))
+            const read: Partial<Record<LinkKey, unknown>> = {}
+            for (const key of keysOf(graph.links)) if (graph.links[key]?.length) read[key] = shown(stateOf(key, graph).state)
+            // Each option comes from the settings or the variations of the same key.
+            return read as Partial<Settings>
         },
     }
 }

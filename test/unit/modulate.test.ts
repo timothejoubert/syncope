@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { soundSource, type Input, type Source } from '~/constants/graph'
-import { DEFAULT_SETTINGS } from '~/constants/settings'
 import { atRest, follow, readSources } from '~/utils/modulate'
 import { parseGraph } from '~/utils/parse-graph'
 
@@ -62,7 +61,8 @@ describe('follow with several sources', () => {
 
 describe('atRest', () => {
     it('leaves the default settings alone in silence', () => {
-        expect(atRest(parseGraph(null))).toEqual(DEFAULT_SETTINGS)
+        const graph = parseGraph(null)
+        expect(atRest(graph)).toEqual(graph.settings)
     })
 
     it('leaves out the peak of a pulse', () => {
