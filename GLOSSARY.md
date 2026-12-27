@@ -119,8 +119,19 @@ L'image envahie par sa couleur la plus vive.
 ## Son
 
 **Signal** :
-Ce qu'une source Son écoute : Basses, Médiums, Aigus, Volume ou Attaques.
+Ce qu'une source Son écoute : Basses, Médiums, Aigus, Volume, Attaques, ou un
+élément de la batterie.
 _À éviter_ : canal, piste
+
+**Batterie** :
+L'instrument, dont quatre éléments sont reconnus : grosse caisse (grave et
+court), caisse claire (sec), clap (claquement de mains) et charleston (cymbale
+aiguë).
+_À éviter_ : kick, snare, hi-hat
+
+**Coup** :
+La frappe d'un élément de la batterie. La source envoie 1, puis redescend.
+_À éviter_ : attaque, qui vaut pour tous les sons
 
 **Spectre** :
 La répartition du son selon les fréquences, à un instant donné.

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_FREQUENCIES, type Frequencies } from '~/constants/signals'
+import { DEFAULT_FREQUENCIES, DRUM_KEYS, type Frequencies } from '~/constants/signals'
 import { bandsOf } from '~/utils/split-spectrum'
+import { DrumHits } from '~/vendor/beatsense'
 import { createSignalTracker, ease, follow } from '~/utils/track-signals'
 
 const HERTZ = 20
@@ -50,6 +51,12 @@ describe('createSignalTracker', () => {
         let level = 0
         for (let i = 0; i < 6000; i++) level = track(spectrum(0, 300, 100)).bass
         expect(level).toBeLessThan(0.05)
+    })
+})
+
+describe('drum signals', () => {
+    it('have the names beatsense gives to its hits', () => {
+        expect(Object.keys(new DrumHits().getLastHits()).sort()).toEqual([...DRUM_KEYS].sort())
     })
 })
 

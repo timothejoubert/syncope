@@ -1,4 +1,4 @@
-import { SIGNAL_KEYS, SIGNALS, silence, type SignalKey, type SignalLevels } from '~/constants/signals'
+import { LEVEL_KEYS, LEVELS, silence, type LevelKey } from '~/constants/signals'
 
 export interface Spectrum {
     /** 0 to 255 each. */
@@ -7,17 +7,17 @@ export interface Spectrum {
 }
 
 /**
- * Turns successive spectrums into one level from 0 to 1 per signal.
+ * Turns successive spectrums into one level from 0 to 1 per signal. Drums stay at 0: they come from beatsense.
  * `fine` tells close pitches apart, `quick` tells when a sound starts: one spectrum cannot do both.
  */
 export function createSignalTracker() {
     const floors = silence()
-    const peaks = Object.fromEntries(SIGNAL_KEYS.map(key => [key, SIGNALS[key].quietest])) as SignalLevels
+    const peaks = Object.fromEntries(LEVEL_KEYS.map(key => [key, LEVELS[key].quietest])) as Record<LevelKey, number>
     let previous: Uint8Array | undefined
 
-    return (fine: Spectrum, quick: Spectrum, bands: Record<SignalKey, readonly [number, number]>) => {
+    return (fine: Spectrum, quick: Spectrum, bands: Record<LevelKey, readonly [number, number]>) => {
         const levels = silence()
-        for (const key of SIGNAL_KEYS) {
+        for (const key of LEVEL_KEYS) {
             const { bins, hertzPerBin } = key === 'onset' ? quick : fine
             const [low, high] = bands[key]
             const from = Math.max(1, Math.round(low / hertzPerBin))
@@ -32,7 +32,7 @@ export function createSignalTracker() {
             floors[key] += (raw - floors[key]) * (raw < floors[key] ? 0.1 : 0.002)
             const above = Math.max(raw - floors[key], 0)
             // Scaled to the loudest recent level so a quiet room still reacts.
-            peaks[key] = Math.max(above, peaks[key] * 0.998, SIGNALS[key].quietest)
+            peaks[key] = Math.max(above, peaks[key] * 0.998, LEVELS[key].quietest)
             levels[key] = above / peaks[key]
         }
         previous = quick.bins.slice()

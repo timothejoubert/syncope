@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useTempo } from '~/composables/use-tempo'
+import { useMusic } from '~/composables/use-music'
 
-const { tempo, tap, release } = useTempo()
+const { tempo, tap, release } = useMusic()
 
 const state = computed(() => {
     if (tempo.isDetected) return tempo.isPlaced ? 'détecté, calé' : 'détecté'

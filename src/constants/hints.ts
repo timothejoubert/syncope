@@ -25,6 +25,10 @@ export const SIGNAL_HINTS: Record<SignalKey, string> = {
     treble: 'Aigus : le niveau des sons aigus, comme les cymbales',
     volume: 'Volume : le niveau de tout le son',
     onset: 'Attaques : réagit quand un son démarre, pas quand il dure',
+    kick: 'Grosse caisse : réagit à chaque coup grave et court, le « boum »',
+    snare: 'Caisse claire : réagit à chaque coup sec, le « tchac »',
+    clap: 'Clap : réagit à chaque claquement de mains',
+    hat: 'Charleston : réagit à chaque coup de cymbale aigu, le « tss »',
 }
 
 export const CURVE_HINTS: Record<CurveKey, string> = {

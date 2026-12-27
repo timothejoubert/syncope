@@ -1,11 +1,11 @@
 import { ref, shallowRef, watch } from 'vue'
 import { createGlobalState, usePreferredReducedMotion, useRafFn } from '@vueuse/core'
 import { useMicrophone } from '~/composables/use-microphone'
-import { useTempo } from '~/composables/use-tempo'
+import { useMusic } from '~/composables/use-music'
 import { useSession } from '~/composables/use-session'
 import type { Input } from '~/constants/graph'
 import type { Settings } from '~/constants/settings'
-import { SIGNAL_KEYS, silence, type SignalLevels } from '~/constants/signals'
+import { DRUM_KEYS, LEVEL_KEYS, silence, type SignalLevels } from '~/constants/signals'
 import { HISTORY_LENGTH, type Frame } from '~/engine/create-renderer'
 import { follow, modulate, readSources, type Heard, type Outputs, type Phases } from '~/utils/modulate'
 import { createChoiceTracker } from '~/utils/track-choices'
@@ -27,7 +27,7 @@ export interface LiveFrame extends Frame {
 export const usePlayback = createGlobalState(() => {
     const { session } = useSession()
     const { capture, listen } = useMicrophone()
-    const { clock } = useTempo()
+    const { clock, takeHits } = useMusic()
 
     const isPlaying = ref(usePreferredReducedMotion().value !== 'reduce')
     const travel = createWave(HISTORY_LENGTH)
@@ -77,7 +77,10 @@ export const usePlayback = createGlobalState(() => {
         }
         // Fixed 60 Hz steps keep the smoothing and the wave identical on every display.
         for (pendingSteps += seconds * 60; pendingSteps >= 1; pendingSteps--) {
-            for (const key of SIGNAL_KEYS) levels[key] = smooth(levels[key], sound?.levels[key] ?? 0, reactivity)
+            for (const key of LEVEL_KEYS) levels[key] = smooth(levels[key], sound?.levels[key] ?? 0, reactivity)
+            // Full at once: smoothed on the way up, a hit would never reach the triggers.
+            const hits = takeHits()
+            for (const key of DRUM_KEYS) levels[key] = hits.has(key) ? 1 : smooth(levels[key], 0, reactivity)
             for (const source of sources) if (source.type === 'sound') heard[source.id] = ease(heard[source.id] ?? 0, levels[source.signal], source.smoothing)
             // As a share of the high limit, which is how much the wave replaces the resting field.
             const outputs = readSources(sources, heard, phases, settings.seed)

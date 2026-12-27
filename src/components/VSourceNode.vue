@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useMusic } from '~/composables/use-music'
 import { usePlayback } from '~/composables/use-playback'
 import { useSession } from '~/composables/use-session'
 import VSlider from '~/components/VSlider.vue'
@@ -7,7 +8,7 @@ import VTempo from '~/components/VTempo.vue'
 import { CURVES, CYCLES, EVERY, LINK_KEYS, SMOOTHING, THRESHOLDS, type Source } from '~/constants/graph'
 import { CURVE_HINTS, SIGNAL_HINTS } from '~/constants/hints'
 import { SECONDS } from '~/constants/motions'
-import { SIGNALS } from '~/constants/signals'
+import { DRUMS, LEVELS } from '~/constants/signals'
 import { clamp } from '~/utils/clamp'
 import { TRIGGER } from '~/utils/track-choices'
 import VConnector from '~/components/VConnector.vue'
@@ -24,6 +25,7 @@ defineEmits<{ remove: [] }>()
 
 const { frame } = usePlayback()
 const { session } = useSession()
+const { tempo } = useMusic()
 
 const isLinkedToChoice = computed(() => LINK_KEYS.some(key => session.value.links[key].includes(props.source.id)))
 
@@ -80,15 +82,29 @@ function setEvery({ target }: Event) {
             >
                 Signal
                 <select v-model="source.signal">
-                    <option
-                        v-for="(signal, key) in SIGNALS"
-                        :key="key"
-                        :value="key"
-                    >
-                        {{ signal.label }}
-                    </option>
+                    <optgroup label="Spectre">
+                        <option
+                            v-for="(signal, key) in LEVELS"
+                            :key="key"
+                            :value="key"
+                        >
+                            {{ signal.label }}
+                        </option>
+                    </optgroup>
+                    <optgroup label="Batterie">
+                        <option
+                            v-for="(signal, key) in DRUMS"
+                            :key="key"
+                            :value="key"
+                        >
+                            {{ signal.label }}
+                        </option>
+                    </optgroup>
                 </select>
             </label>
+            <p v-if="tempo.hasFailed && Object.hasOwn(DRUMS, source.signal)">
+                Reconnaissance indisponible
+            </p>
             <div>
                 <VLimits
                     v-model="source.thresholds"

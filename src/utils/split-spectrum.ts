@@ -1,11 +1,11 @@
-import { DEFAULT_FREQUENCIES, GROUPS, SPECTRUM, SPLIT_RATIO, SPLITS, type Frequencies, type SignalKey } from '~/constants/signals'
+import { DEFAULT_FREQUENCIES, GROUPS, SPECTRUM, SPLIT_RATIO, SPLITS, type Frequencies, type LevelKey } from '~/constants/signals'
 import { clamp } from '~/utils/clamp'
 
 /** Range of each signal, in hertz. The groups touch, so no sound falls between them. */
-export function bandsOf({ splits: [low, high], onset }: Frequencies): Record<SignalKey, [number, number]> {
+export function bandsOf({ splits: [low, high], onset }: Frequencies): Record<LevelKey, [number, number]> {
     const { min, max } = SPECTRUM
     const bands = { bass: [min, low], mid: [low, high], treble: [high, max], volume: [min, max] } satisfies Record<string, [number, number]>
-    return { ...bands, onset: bands[onset] } as Record<SignalKey, [number, number]>
+    return { ...bands, onset: bands[onset] } as Record<LevelKey, [number, number]>
 }
 
 /** Moves one split, which stops before the other one. */

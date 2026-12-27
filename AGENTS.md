@@ -49,8 +49,9 @@ Cible Baseline : *Widely available*, avec WebGL2.
   elles dépendent de la musique et de la pièce.
 - `src/constants/hints.ts` : les explications au survol. Les garder accordées avec
   `GLOSSARY.md`.
-- `src/composables/use-tempo.ts` : le tempo des sources Rythme, détecté ou tapé.
-  N'écoute que si le graphe en contient une. `src/utils/beat-clock.ts` compte les
+- `src/composables/use-music.ts` : ce que beatsense reconnaît dans la musique : le
+  tempo des sources Rythme, détecté ou tapé, et les coups de batterie des sources
+  Son. N'écoute que si une source en a besoin. `src/utils/beat-clock.ts` compte les
   temps seule et se recale sur la musique. La détection trouve le tempo, mais se
   place souvent à contretemps ou sur un autre temps de la mesure : taper à partir
   du premier temps fixe la place, et elle ne fait plus qu'ajuster.

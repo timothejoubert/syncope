@@ -67,7 +67,7 @@ const isCollapsed = computed({
 
 <style lang="scss" module>
 .root {
-    width: var(--v-node-width, 13rem);
+    width: var(--v-node-width, 15.5rem);
     border: 1px solid $color-line;
     background: $color-ground;
     cursor: default;
@@ -78,7 +78,7 @@ const isCollapsed = computed({
 }
 
 .root--collapsed {
-    width: 13rem;
+    width: 15.5rem;
 }
 
 .head {
