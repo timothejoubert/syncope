@@ -179,7 +179,8 @@ signal tel quel.
 _À éviter_ : release, inertie
 
 **Déclenchement** :
-Le moment où une source fait passer un choix à une autre option.
+Le moment où une source fait passer un choix à une autre option. L'interface dit
+« coup » pour toute source Son : le choix change tous les 4 coups, par exemple.
 _À éviter_ : trigger, événement
 
 ## Durées et musique

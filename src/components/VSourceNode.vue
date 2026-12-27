@@ -66,8 +66,8 @@ function setEvery({ target }: Event) {
                 type="button"
                 :class="$style.more"
                 :aria-expanded="isDetailed"
-                :aria-label="`Lissage et déclenchement de ${label}`"
-                title="Lissage et déclenchement"
+                :aria-label="`Lissage et changement des choix de ${label}`"
+                title="Lissage et changement des choix"
                 @click="isDetailed = !isDetailed"
             >
                 ⋯
@@ -131,18 +131,27 @@ function setEvery({ target }: Event) {
                 />
                 <label
                     :class="[$style.every, !isLinkedToChoice && $style['every--off']]"
-                    :title="isLinkedToChoice ? 'Le choix relié ne change qu’une fois sur ce nombre de déclenchements' : 'Ne sert que si la source est reliée à un choix'"
+                    title="Un coup compte quand le son atteint le trait vertical des seuils, puis redescend"
                 >
-                    Déclenche 1 fois sur
+                    Change le choix tous les
                     <input
                         type="number"
                         :min="EVERY.min"
                         :max="EVERY.max"
                         :value="source.every"
                         :disabled="!isLinkedToChoice"
+                        :aria-describedby="isLinkedToChoice ? undefined : `${source.id}-every`"
                         @change="setEvery"
                     >
+                    {{ source.every > 1 ? 'coups' : 'coup' }}
                 </label>
+                <p
+                    v-if="!isLinkedToChoice"
+                    :id="`${source.id}-every`"
+                    :class="$style.unused"
+                >
+                    Sert seulement si la source est reliée à un choix, comme Forme ou Palette.
+                </p>
             </template>
         </template>
         <template v-else-if="source.type === 'rhythm'">
@@ -241,10 +250,11 @@ function setEvery({ target }: Event) {
     display: grid;
     align-items: center;
     gap: 0.5rem;
-    grid-template-columns: 1fr 4rem;
+    grid-template-columns: 1fr 3.25rem auto;
 }
 
-.every--off {
+.every--off,
+.unused {
     color: $color-muted;
 }
 
