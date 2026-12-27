@@ -40,6 +40,12 @@ export function createSignalTracker() {
     }
 }
 
+/** One 60 Hz step of the smoothing of a source, in seconds: rises four times faster than it falls, so a short hit still shows. */
+export function ease(current: number, target: number, seconds: number) {
+    if (!seconds) return target
+    return current + (target - current) * Math.min((target > current ? 4 : 1) / (60 * seconds), 1)
+}
+
 /** One 60 Hz step towards the target: fast to rise, slower to fall. */
 export function follow(current: number, target: number, reactivity: number) {
     const attack = Math.min(1, 0.17 * 9 ** reactivity)

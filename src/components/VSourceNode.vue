@@ -1,10 +1,13 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { usePlayback } from '~/composables/use-playback'
 import { useSession } from '~/composables/use-session'
-import { LINK_KEYS, THRESHOLDS, type Source } from '~/constants/graph'
+import VSlider from '~/components/VSlider.vue'
+import VTempo from '~/components/VTempo.vue'
+import { CURVES, CYCLES, EVERY, LINK_KEYS, SMOOTHING, THRESHOLDS, type Source } from '~/constants/graph'
 import { SECONDS } from '~/constants/motions'
 import { SIGNALS } from '~/constants/signals'
+import { clamp } from '~/utils/clamp'
 import { TRIGGER } from '~/utils/track-choices'
 import VConnector from '~/components/VConnector.vue'
 import VLimits from '~/components/VLimits.vue'
@@ -21,13 +24,27 @@ defineEmits<{ remove: [] }>()
 const { frame } = usePlayback()
 const { session } = useSession()
 
+const isLinkedToChoice = computed(() => LINK_KEYS.some(key => session.value.links[key].includes(props.source.id)))
+
+// Open at once when it holds something, so nothing acts unseen.
+const isDetailed = ref(props.source.type === 'sound' && (props.source.smoothing > SMOOTHING.min || props.source.every > EVERY.min))
+
 /** Level at which the linked choices change: the trigger applies to what is left between the thresholds. */
 const trigger = computed(() => {
     const { source } = props
-    if (source.type !== 'sound' || !LINK_KEYS.some(key => session.value.links[key].includes(source.id))) return undefined
+    if (source.type !== 'sound' || !isLinkedToChoice.value) return undefined
     const [low, high] = source.thresholds
     return low + TRIGGER * (high - low)
 })
+
+function setEvery({ target }: Event) {
+    const input = target as HTMLInputElement
+    const { source } = props
+    // The source is the session's own object.
+
+    if (source.type === 'sound') source.every = clamp(Math.round(input.valueAsNumber || EVERY.min), EVERY.min, EVERY.max)
+    if (source.type === 'sound') input.valueAsNumber = source.every
+}
 </script>
 
 <template>
@@ -38,6 +55,21 @@ const trigger = computed(() => {
         is-removable
         @remove="$emit('remove')"
     >
+        <template
+            v-if="source.type === 'sound'"
+            #actions
+        >
+            <button
+                type="button"
+                :class="$style.more"
+                :aria-expanded="isDetailed"
+                :aria-label="`Lissage et déclenchement de ${label}`"
+                title="Lissage et déclenchement"
+                @click="isDetailed = !isDetailed"
+            >
+                ⋯
+            </button>
+        </template>
         <!-- The source is the session's own object: its controls edit it in place. -->
         <!-- eslint-disable vue/no-mutating-props -->
         <template v-if="source.type === 'sound'">
@@ -59,7 +91,7 @@ const trigger = computed(() => {
                     label="Seuils"
                     :captions="['minimum', 'maximum']"
                     v-bind="THRESHOLDS"
-                    :live="frame.levels[source.signal]"
+                    :live="frame.heard[source.id] ?? 0"
                     :mark="trigger"
                 />
                 <p
@@ -69,6 +101,54 @@ const trigger = computed(() => {
                     Seuils
                 </p>
             </div>
+            <template v-if="isDetailed">
+                <VSlider
+                    v-model="source.smoothing"
+                    :label="`Lissage : ${source.smoothing.toLocaleString('fr')} s`"
+                    v-bind="SMOOTHING"
+                />
+                <label
+                    :class="[$style.every, !isLinkedToChoice && $style['every--off']]"
+                    :title="isLinkedToChoice ? undefined : 'Ne sert que si la source est reliée à un choix'"
+                >
+                    Déclenche 1 fois sur
+                    <input
+                        type="number"
+                        :min="EVERY.min"
+                        :max="EVERY.max"
+                        :value="source.every"
+                        :disabled="!isLinkedToChoice"
+                        @change="setEvery"
+                    >
+                </label>
+            </template>
+        </template>
+        <template v-else-if="source.type === 'rhythm'">
+            <select
+                v-model="source.curve"
+                aria-label="Courbe"
+            >
+                <option
+                    v-for="(name, key) in CURVES"
+                    :key="key"
+                    :value="key"
+                >
+                    {{ name }}
+                </option>
+            </select>
+            <label>
+                Cycle
+                <select v-model="source.beats">
+                    <option
+                        v-for="[beats, name] in CYCLES"
+                        :key="beats"
+                        :value="beats"
+                    >
+                        {{ name }}
+                    </option>
+                </select>
+            </label>
+            <VTempo />
         </template>
         <label
             v-else
@@ -106,6 +186,30 @@ const trigger = computed(() => {
 .caption {
     margin-top: -1.3rem;
     text-align: center;
+}
+
+.more {
+    width: 1.75rem;
+    min-height: 2.25rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    line-height: 1;
+
+    &[aria-expanded='true'] {
+        background: $color-line;
+    }
+}
+
+.every {
+    display: grid;
+    align-items: center;
+    gap: 0.5rem;
+    grid-template-columns: 1fr 4rem;
+}
+
+.every--off {
+    color: $color-muted;
 }
 
 .level {

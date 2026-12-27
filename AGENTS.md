@@ -25,8 +25,8 @@ au clavier.
 Les noms affichés diffèrent parfois des clés (`grid` = Disposition, `field` =
 Zones, `effect` = Action) : les clés sont dans les presets, ne pas les renommer.
 `src/utils/parse-graph.ts` convertit les presets de `main` ; l'inverse n'existe
-pas : un preset écrit ici ne s'ouvre pas correctement là-bas. La détection et
-les réactions ne sont pas branchées. Vue Flow gère déplacement et
+pas : un preset écrit ici ne s'ouvre pas correctement là-bas. Les
+réactions, les sections et les drops ne sont pas branchés. Vue Flow gère déplacement et
 câbles ; `src/composables/use-graph.ts` porte les changements du graphe.
 
 ## Stack
@@ -47,6 +47,9 @@ Cible Baseline : *Widely available*, avec WebGL2.
 - `src/composables/use-frequencies.ts` : limites entre basses, médiums et aigus, et
   ce qu'écoutent les attaques. Gardées dans le navigateur, pas dans les presets :
   elles dépendent de la musique et de la pièce.
+- `src/composables/use-tempo.ts` : le tempo des sources Rythme, détecté ou tapé.
+  N'écoute que si le graphe en contient une. `src/utils/beat-clock.ts` compte les
+  temps seule et se recale sur la musique, sans jamais reculer d'un temps.
 - `src/composables/use-detection.ts` : tempo, mesures, sections et drops, avec
   `src/vendor/beatsense/` (copie compilée, ne pas la modifier ; voir son
   README). `realtime-bpm-analyzer` ne sert qu'à contrôler le tempo.

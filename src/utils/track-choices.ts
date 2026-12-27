@@ -39,13 +39,18 @@ export function createChoiceTracker(random: () => number = Math.random) {
     const states: Partial<Record<LinkKey, State>> = {}
     const trips: Record<string, number> = {}
     const armed: Record<string, boolean> = {}
+    const counts: Record<string, number> = {}
 
     function hasFired(source: Source, output: number, phase: number) {
         if (source.type === 'sound') {
             const fires = output >= TRIGGER && armed[source.id] !== false
             if (fires) armed[source.id] = false
             else if (output <= REARM) armed[source.id] = true
-            return fires
+            if (!fires) return false
+            const count = counts[source.id] ?? 0
+            counts[source.id] = count + 1
+            // The first one counts, so a new cable shows at once.
+            return count % source.every === 0
         }
         const trip = Math.floor(phase)
         const fires = trip > (trips[source.id] ?? trip)

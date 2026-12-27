@@ -3,8 +3,8 @@ import { createGlobalState } from '@vueuse/core'
 import { useMicrophone } from '~/composables/use-microphone'
 import { useSession } from '~/composables/use-session'
 import { matchDrops } from '~/utils/match-drops'
+import { startBeatsense } from '~/utils/start-beatsense'
 import type { SongSection } from '~/vendor/beatsense'
-import workletUrl from '~/vendor/beatsense/worklet.js?url'
 
 interface LogEntry {
     /** Seconds since the microphone started. */
@@ -57,23 +57,11 @@ export const useDetection = createGlobalState(() => {
         now = 0
 
         try {
-            const [{ AnalysisHost, AudioSource }, { createRealtimeBpmAnalyzer }] = await Promise.all([
-                import('~/vendor/beatsense'),
-                import('realtime-bpm-analyzer'),
-            ])
-            const worklet = new AudioSource({ context, workletUrl })
-            const [, tempo] = await Promise.all([
-                worklet.start(),
-                createRealtimeBpmAnalyzer(context, { liveInput: stream.getAudioTracks()[0] }),
-            ])
-            stops.push(() => worklet.stop(), () => tempo.stop())
-            if (!isActive) return stops.forEach(stop => stop())
-
-            const host = new AnalysisHost()
-            const { beatGrid, sectionTracker } = host.analysers
+            const { createRealtimeBpmAnalyzer } = await import('realtime-bpm-analyzer')
+            const tempo = await createRealtimeBpmAnalyzer(context, { liveInput: stream.getAudioTracks()[0] })
+            stops.push(() => tempo.stop())
             let drops = 0
-            worklet.onFrame((frame) => {
-                const { t, bpm } = host.push(frame)
+            stops.push(await startBeatsense(context, source, ({ beatGrid, sectionTracker }, t, bpm) => {
                 const grid = beatGrid.getState()
                 const { section, buildupProgress, dropCount } = sectionTracker.getState()
                 now = t
@@ -90,11 +78,11 @@ export const useDetection = createGlobalState(() => {
                 }
                 // Back to zero when a new song starts.
                 drops = dropCount
-            })
+            }))
+            if (!isActive) return stops.forEach(stop => stop())
             tempo.on('reading', ({ bpm }) => {
                 detection.otherBpm = Math.round(bpm)
             })
-            source.connect(worklet.input)
             source.connect(tempo.input)
         }
         catch (cause) {

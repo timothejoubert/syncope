@@ -5,6 +5,7 @@ import { useMicrophone } from '~/composables/use-microphone'
 import { usePlayback } from '~/composables/use-playback'
 import { useSession } from '~/composables/use-session'
 import { useShortcuts } from '~/composables/use-shortcuts'
+import { useTempo } from '~/composables/use-tempo'
 import VFrequencies from '~/components/VFrequencies.vue'
 import VGraph from '~/components/VGraph.vue'
 import VPresets from '~/components/VPresets.vue'
@@ -29,7 +30,10 @@ const { request, release } = useWakeLock()
 // The system may refuse, on low battery for instance: the screen then sleeps as usual.
 watch(isFullscreen, active => active ? request('screen').catch(() => {}) : release())
 
+const { tap } = useTempo()
+
 useShortcuts({
+    t: tap,
     f: toggleFullscreen,
     g: () => {
         isGraphShown.value = !isGraphShown.value

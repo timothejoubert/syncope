@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Source } from '~/constants/graph'
+import { soundSource, type Source } from '~/constants/graph'
 import { parseGraph } from '~/utils/parse-graph'
 import { createChoiceTracker } from '~/utils/track-choices'
 
@@ -17,12 +17,21 @@ function setUp(source: Source, key: 'shape' | 'palette' = 'shape') {
 
 describe('createChoiceTracker', () => {
     it('changes once per hit, then waits for the sound to fall back', () => {
-        const { graph, tracker } = setUp({ id: 'a', type: 'sound', signal: 'bass', thresholds: [0, 1] })
+        const { graph, tracker } = setUp(soundSource('a', 'bass'))
         const seen = [0, 0.8, 1, 0.65, 0.75, 0.4, 0.8].map((a) => {
             tracker.advance(graph, { a }, {}, 0.1)
             return tracker.read(graph).shape
         })
         expect(seen).toEqual(['taper', 'circle', 'circle', 'circle', 'circle', 'circle', 'band'])
+    })
+
+    it('skips triggers, starting with the first one', () => {
+        const { graph, tracker } = setUp({ ...soundSource('a', 'bass'), every: 3 })
+        const seen = [1, 0, 1, 0, 1, 0, 1].map((a) => {
+            tracker.advance(graph, { a }, {}, 0.1)
+            return tracker.read(graph).shape
+        })
+        expect(seen).toEqual(['circle', 'circle', 'circle', 'circle', 'circle', 'circle', 'band'])
     })
 
     it('goes through the options and back, one per trip', () => {

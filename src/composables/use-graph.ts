@@ -1,7 +1,7 @@
 import { createGlobalState } from '@vueuse/core'
 import { useCollapsed } from '~/composables/use-collapsed'
 import { useSession } from '~/composables/use-session'
-import { EFFECTS, FIRST_FREE_PATH, isLinkKey, LINK_KEYS, openThresholds, targetsOf, WEIGHTS, type Cable, type EffectKey, type LinkKey, type Position, type Source, type SourceType, type TargetKey } from '~/constants/graph'
+import { EFFECTS, FIRST_FREE_PATH, isLinkKey, LINK_KEYS, soundSource, targetsOf, WEIGHTS, type Cable, type EffectKey, type LinkKey, type Position, type Source, type SourceType, type TargetKey } from '~/constants/graph'
 import { MOTION_KEYS, reachFrom, SECONDS } from '~/constants/motions'
 import { keysOf } from '~/constants/settings'
 import { openVariations, withPalette } from '~/utils/variations'
@@ -16,7 +16,8 @@ export const useGraph = createGlobalState(() => {
         let index = 1
         while (sources.some(({ id }) => id === `${type}-new-${index}`)) index++
         const id = `${type}-new-${index}`
-        if (type === 'sound') return { id, type, signal: 'bass', thresholds: openThresholds() }
+        if (type === 'sound') return soundSource(id, 'bass')
+        if (type === 'rhythm') return { id, type, beats: 1, curve: 'pulse' }
         if (type === 'alternate') return { id, type, seconds: SECONDS.initial }
         const paths = sources.map(source => source.type === 'random' ? source.path + 1 : 0)
         return { id, type, seconds: SECONDS.initial, path: Math.max(FIRST_FREE_PATH, ...paths) }

@@ -15,8 +15,8 @@ Un bloc de l'interface, qui contient soit une source, soit un effet.
 _À éviter_ : module, carte
 
 **Source** :
-Un node qui envoie en continu une valeur de 0 à 1. Trois types : Son, Aléatoire
-et Va-et-vient.
+Un node qui envoie en continu une valeur de 0 à 1. Quatre types : Son, Rythme,
+Aléatoire et Va-et-vient.
 _À éviter_ : input, modificateur
 
 **Effet** :
@@ -148,6 +148,11 @@ _À éviter_ : plage, qui appartient au paramètre
 La rapidité avec laquelle les signaux suivent le son.
 _À éviter_ : sensibilité
 
+**Lissage** :
+Le nombre de secondes que met une source Son à redescendre. À 0, elle suit le
+signal tel quel.
+_À éviter_ : release, inertie
+
 **Déclenchement** :
 Le moment où une source fait passer un choix à une autre option.
 _À éviter_ : trigger, événement
@@ -166,6 +171,14 @@ _À éviter_ : vitesse, qui appartient à l'image
 **Temps** :
 Un battement de la musique, celui sur lequel on tape du pied.
 _À éviter_ : beat
+
+**Cycle** :
+Le nombre de temps entre deux départs d'une source Rythme.
+
+**Courbe** :
+Ce qu'envoie une source Rythme pendant un cycle : une impulsion, qui frappe au
+départ et retombe en un temps ; une rampe, qui monte jusqu'au départ suivant ; un
+sinus, qui culmine au milieu.
 
 **Mesure** :
 Un groupe de quatre temps.

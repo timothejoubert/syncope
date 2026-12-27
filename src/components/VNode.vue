@@ -27,7 +27,10 @@ const isCollapsed = computed({
     >
         <!-- `v-node-handle` is where VGraph lets a node be dragged from. -->
         <header :class="['v-node-handle', $style.head]">
-            <h2>{{ label }}</h2>
+            <h2 :title="label">
+                {{ label }}
+            </h2>
+            <slot name="actions" />
             <button
                 type="button"
                 :class="$style.button"
@@ -84,8 +87,12 @@ const isCollapsed = computed({
     align-items: center;
     padding-left: 1rem;
 
+    // On one line: a taller head would cover the node below.
     > h2 {
+        overflow: hidden;
         flex: 1;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 
     background: $color-surface;
@@ -97,7 +104,7 @@ const isCollapsed = computed({
 }
 
 .button {
-    width: 2.25rem;
+    width: 1.75rem;
     min-height: 2.25rem;
     padding: 0;
     border: 0;

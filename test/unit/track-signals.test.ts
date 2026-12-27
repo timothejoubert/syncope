@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_FREQUENCIES, type Frequencies } from '~/constants/signals'
 import { bandsOf } from '~/utils/split-spectrum'
-import { createSignalTracker, follow } from '~/utils/track-signals'
+import { createSignalTracker, ease, follow } from '~/utils/track-signals'
 
 const HERTZ = 20
 const spectrum = (from = 0, to = 0, level = 200) =>
@@ -50,6 +50,14 @@ describe('createSignalTracker', () => {
         let level = 0
         for (let i = 0; i < 6000; i++) level = track(spectrum(0, 300, 100)).bass
         expect(level).toBeLessThan(0.05)
+    })
+})
+
+describe('ease', () => {
+    it('follows at once without smoothing, else falls slower than it rises', () => {
+        expect(ease(0, 1, 0)).toBe(1)
+        expect(ease(0, 1, 1)).toBeCloseTo(4 / 60)
+        expect(ease(1, 0, 1)).toBeCloseTo(59 / 60)
     })
 })
 

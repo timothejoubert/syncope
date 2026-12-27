@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { soundSource } from '~/constants/graph'
 import { parseGraph } from '~/utils/parse-graph'
 
 const sound = { mode: 'sound', signal: 'bass', limits: [0, 1], isInverted: true }
@@ -9,6 +10,21 @@ describe('parseGraph', () => {
         expect(sources.map(source => source.type === 'sound' && source.thresholds)).toEqual([[0.4, 0.8], [0, 1]])
     })
 
+    it('reads rhythm, smoothing and skipped triggers, and drops what is out of range', () => {
+        const { sources } = parseGraph({ version: 5, sources: [
+            { id: 'a', type: 'rhythm', beats: 8, curve: 'ramp' },
+            { id: 'b', type: 'rhythm', beats: 7, curve: 'toString' },
+            { id: 'c', type: 'sound', signal: 'mid', smoothing: 1.5, every: 4 },
+            { id: 'd', type: 'sound', signal: 'mid', smoothing: 90, every: 0 },
+        ] })
+        expect(sources).toEqual([
+            { id: 'a', type: 'rhythm', beats: 8, curve: 'ramp' },
+            { id: 'b', type: 'rhythm', beats: 1, curve: 'pulse' },
+            { ...soundSource('c', 'mid'), smoothing: 1.5, every: 4 },
+            { ...soundSource('d', 'mid'), smoothing: 3 },
+        ])
+    })
+
     it('turns the motions of an older preset into shared sources', () => {
         const { sources, inputs, effects } = parseGraph({
             version: 4,
@@ -17,7 +33,7 @@ describe('parseGraph', () => {
         })
         expect(sources).toEqual([
             { id: 'random-density', type: 'random', seconds: 5, path: 0 },
-            { id: 'bass', type: 'sound', signal: 'bass', thresholds: [0, 1] },
+            soundSource('bass', 'bass'),
         ])
         expect(inputs.amount).toEqual({ limits: [0, 1], parts: [{ source: 'bass', weight: 1, isInverted: true }] })
         expect(inputs.dither?.parts[0]?.source).toBe('bass')

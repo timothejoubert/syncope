@@ -1,4 +1,4 @@
-import { EFFECT_KEYS, EFFECTS, LINK_KEYS, openThresholds, THRESHOLDS, WEIGHTS, type EffectKey, type Input, type Inputs, type Links, type Position, type Source } from '~/constants/graph'
+import { CURVES, CYCLES, EFFECT_KEYS, EFFECTS, EVERY, LINK_KEYS, openThresholds, SMOOTHING, soundSource, THRESHOLDS, WEIGHTS, type CurveKey, type EffectKey, type Input, type Inputs, type Links, type Position, type Source } from '~/constants/graph'
 import { MOTION_KEYS, MOTION_RANGES, SECONDS, type Motions } from '~/constants/motions'
 import { keysOf, type Settings } from '~/constants/settings'
 import { SIGNALS, type SignalKey } from '~/constants/signals'
@@ -34,7 +34,7 @@ function fromMotions(settings: Settings, motions: Motions): Graph {
         const motion = motions[key]
         if (!motion) return [key, null]
         let source: Source
-        if (motion.mode === 'sound') source = { id: motion.signal, type: 'sound', signal: motion.signal, thresholds: openThresholds() }
+        if (motion.mode === 'sound') source = soundSource(motion.signal, motion.signal)
         else if (motion.mode === 'alternate') source = { id: `alternate-${motion.seconds}`, type: 'alternate', seconds: motion.seconds }
         else source = { id: `random-${key}`, type: 'random', seconds: motion.seconds, path: MOTION_KEYS.indexOf(key) }
         sources.set(source.id, source)
@@ -46,7 +46,7 @@ function fromMotions(settings: Settings, motions: Motions): Graph {
 const noLinks = () => Object.fromEntries(LINK_KEYS.map(key => [key, []])) as unknown as Links
 
 function parseSource(value: unknown): Source | null {
-    const { id, type, signal, thresholds, seconds, path } = record(value)
+    const { id, type, signal, thresholds, smoothing, every, beats, curve, seconds, path } = record(value)
     if (typeof id !== 'string') return null
     if (type === 'sound') {
         return {
@@ -54,6 +54,16 @@ function parseSource(value: unknown): Source | null {
             type,
             signal: typeof signal === 'string' && Object.hasOwn(SIGNALS, signal) ? signal as SignalKey : 'bass',
             thresholds: parseLimits(thresholds, THRESHOLDS) ?? openThresholds(),
+            smoothing: number(smoothing, SMOOTHING.min, SMOOTHING.max, SMOOTHING.min),
+            every: Math.round(number(every, EVERY.min, EVERY.max, EVERY.min)),
+        }
+    }
+    if (type === 'rhythm') {
+        return {
+            id,
+            type,
+            beats: CYCLES.find(([length]) => length === beats)?.[0] ?? 1,
+            curve: typeof curve === 'string' && Object.hasOwn(CURVES, curve) ? curve as CurveKey : 'pulse',
         }
     }
     const duration = number(seconds, SECONDS.min, SECONDS.max, SECONDS.initial)

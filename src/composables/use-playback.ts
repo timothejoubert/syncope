@@ -1,21 +1,23 @@
 import { ref, shallowRef, watch } from 'vue'
 import { createGlobalState, usePreferredReducedMotion, useRafFn } from '@vueuse/core'
 import { useMicrophone } from '~/composables/use-microphone'
+import { useTempo } from '~/composables/use-tempo'
 import { useSession } from '~/composables/use-session'
 import type { Input } from '~/constants/graph'
 import type { Settings } from '~/constants/settings'
 import { SIGNAL_KEYS, silence, type SignalLevels } from '~/constants/signals'
 import { HISTORY_LENGTH, type Frame } from '~/engine/create-renderer'
-import { follow, modulate, readSources, type Outputs, type Phases } from '~/utils/modulate'
+import { follow, modulate, readSources, type Heard, type Outputs, type Phases } from '~/utils/modulate'
 import { createChoiceTracker } from '~/utils/track-choices'
-import { follow as smooth, type Spectrum } from '~/utils/track-signals'
+import { ease, follow as smooth, type Spectrum } from '~/utils/track-signals'
 import { createWave } from '~/utils/travel-wave'
 
 export interface LiveFrame extends Frame {
     settings: Settings
     outputs: Outputs
-    /** Signals before the thresholds of each source. */
     levels: SignalLevels
+    /** What each sound source hears, before its thresholds. */
+    heard: Heard
     /** Level sent to the wave, from 0 to 1. */
     pulse: number
     spectrum?: Spectrum
@@ -25,10 +27,12 @@ export interface LiveFrame extends Frame {
 export const usePlayback = createGlobalState(() => {
     const { session } = useSession()
     const { capture, listen } = useMicrophone()
+    const { clock } = useTempo()
 
     const isPlaying = ref(usePreferredReducedMotion().value !== 'reduce')
     const travel = createWave(HISTORY_LENGTH)
     const levels = silence()
+    const heard: Heard = {}
     const phases: Phases = {}
     const choices = createChoiceTracker()
     let time = 0
@@ -41,12 +45,13 @@ export const usePlayback = createGlobalState(() => {
 
     function compose(sound?: ReturnType<typeof listen>): LiveFrame {
         const { settings, sources, inputs } = session.value
-        const outputs = readSources(sources, levels, phases, settings.seed)
+        const outputs = readSources(sources, heard, phases, settings.seed)
         const { wave } = inputs
         return {
             settings: { ...modulate(session.value, outputs), ...choices.read(session.value) },
             outputs,
             levels: { ...levels },
+            heard: { ...heard },
             time,
             wave: wave ? presenceOf(wave) * wave.limits[1] : 0,
             pulse: wave ? presenceOf(wave) * follow(wave, outputs) : 0,
@@ -64,19 +69,22 @@ export const usePlayback = createGlobalState(() => {
         if (!sound && soundMix < 0.01) soundMix = 0
 
         const { settings, sources, inputs: { wave }, reactivity } = session.value
+        clock.advance(seconds)
         for (const source of sources) {
+            if (source.type === 'rhythm') phases[source.id] = clock.position / source.beats
             // Counted in trips, so that changing the duration does not make the value jump.
-            if (source.type !== 'sound') phases[source.id] = (phases[source.id] ?? 0) + seconds / source.seconds
+            else if (source.type !== 'sound') phases[source.id] = (phases[source.id] ?? 0) + seconds / source.seconds
         }
         // Fixed 60 Hz steps keep the smoothing and the wave identical on every display.
         for (pendingSteps += seconds * 60; pendingSteps >= 1; pendingSteps--) {
             for (const key of SIGNAL_KEYS) levels[key] = smooth(levels[key], sound?.levels[key] ?? 0, reactivity)
+            for (const source of sources) if (source.type === 'sound') heard[source.id] = ease(heard[source.id] ?? 0, levels[source.signal], source.smoothing)
             // As a share of the high limit, which is how much the wave replaces the resting field.
-            const outputs = readSources(sources, levels, phases, settings.seed)
+            const outputs = readSources(sources, heard, phases, settings.seed)
             travel.advance(wave?.limits[1] ? follow(wave, outputs) / wave.limits[1] : 0, frame.value.settings.speed)
         }
 
-        choices.advance(session.value, readSources(sources, levels, phases, settings.seed), phases, seconds)
+        choices.advance(session.value, readSources(sources, heard, phases, settings.seed), phases, seconds)
         const next = compose(sound)
         time += seconds * next.settings.speed
         frame.value = next
