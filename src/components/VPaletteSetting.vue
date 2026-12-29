@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { MODES } from '~/constants/motions'
 import { usePresets } from '~/composables/use-presets'
 import { useSession } from '~/composables/use-session'
 import { isSamePalette, PALETTES, type Palette } from '~/constants/palettes'
@@ -33,12 +32,6 @@ const palette = computed({
     },
 })
 const allowed = computed(() => session.value.variations.palette)
-const mode = computed({
-    get: () => allowed.value ? 'random' : 'fixed',
-    set: (next) => {
-        session.value.variations.palette = next === 'random' ? withPalette([...known.value], palette.value) : null
-    },
-})
 const shown = computed(() => unique([...known.value, ...(allowed.value ?? []), palette.value]))
 const isKept = computed(() => has(session.value.palettes, palette.value))
 
@@ -63,23 +56,27 @@ function toggleAllowed(target: Palette) {
 
 <template>
     <VSetting
-        v-model="mode"
+        name="palette"
         label="Palette"
-        :modes="{ fixed: MODES.fixed, random: MODES.random }"
     >
-        <div :class="$style.colors">
-            <input
-                v-for="(label, i) in COLORS"
-                :key="label"
-                type="color"
-                :class="$style.color"
-                :aria-label="label"
-                :title="label"
-                :value="palette[i]"
-                @input="setColor(i, $event)"
-            >
-        </div>
-        <template #options>
+        <template
+            v-if="!allowed"
+            #inline
+        >
+            <div :class="$style.colors">
+                <input
+                    v-for="(label, i) in COLORS"
+                    :key="label"
+                    type="color"
+                    :class="$style.color"
+                    :aria-label="label"
+                    :title="label"
+                    :value="palette[i]"
+                    @input="setColor(i, $event)"
+                >
+            </div>
+        </template>
+        <template #default>
             <ul :class="$style.palettes">
                 <li
                     v-for="(option, i) in shown"
@@ -97,7 +94,7 @@ function toggleAllowed(target: Palette) {
                     <input
                         v-if="allowed"
                         type="checkbox"
-                        :aria-label="`Palette ${i + 1} permise au hasard`"
+                        :aria-label="`Palette ${i + 1} permise`"
                         :checked="has(allowed, option)"
                         :disabled="allowed.length === 1 && has(allowed, option)"
                         @change="toggleAllowed(option)"

@@ -46,7 +46,8 @@ canvas {
 
 button,
 select,
-input[type='text'] {
+input[type='text'],
+input[type='number'] {
     min-height: $control-height;
     padding: 0 0.75rem;
     border: 1px solid $color-line;
@@ -54,6 +55,11 @@ input[type='text'] {
     background: $color-ground;
     color: inherit;
     font: inherit;
+}
+
+// Only a text with an explanation says so.
+:is(label, p, span)[title] {
+    cursor: help;
 }
 
 button {
@@ -66,7 +72,8 @@ button {
 }
 
 select,
-input[type='text'] {
+input[type='text'],
+input[type='number'] {
     width: 100%;
 }
 

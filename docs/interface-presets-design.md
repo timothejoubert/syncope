@@ -14,6 +14,8 @@ les transitions et Simuler ne le sont pas encore.
 
 ## Termes
 
+Termes d'origine de cette session. `GLOSSARY.md` fait foi depuis.
+
 - **Atelier** : l'app avec tous ses réglages, où l'on teste des règles et
   compose des presets. *Éviter : éditeur, playground.*
 - **Plein écran** : l'image seule, sans les réglages. *Éviter : mode Soirée,

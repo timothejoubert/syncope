@@ -4,7 +4,7 @@ import { useEventListener } from '@vueuse/core'
 export function useShortcuts(actions: Record<string, () => void>) {
     useEventListener('keydown', ({ key, repeat, ctrlKey, metaKey, altKey, target }) => {
         if (repeat || ctrlKey || metaKey || altKey) return
-        if (target instanceof HTMLSelectElement || (target instanceof HTMLInputElement && target.type === 'text')) return
+        if (target instanceof HTMLSelectElement || (target instanceof HTMLInputElement && ['text', 'number'].includes(target.type))) return
         actions[key.toLowerCase()]?.()
     })
 }

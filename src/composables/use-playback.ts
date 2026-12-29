@@ -1,50 +1,74 @@
 import { ref, shallowRef, watch } from 'vue'
 import { createGlobalState, usePreferredReducedMotion, useRafFn } from '@vueuse/core'
 import { useMicrophone } from '~/composables/use-microphone'
+import { useMusic } from '~/composables/use-music'
 import { useSession } from '~/composables/use-session'
-import { atRest } from '~/constants/motions'
-import { RANGE_KEYS, type Settings } from '~/constants/settings'
-import { SIGNAL_KEYS, silence } from '~/constants/signals'
-import { HISTORY_LENGTH, type Frame } from '~/engine/create-renderer'
-import { follow, modulate } from '~/utils/modulate'
-import { follow as smooth } from '~/utils/track-signals'
+import { isDeformation, isWave, type Input } from '~/constants/graph'
+import type { Settings, WaveId } from '~/constants/settings'
+import { DRUM_KEYS, LEVEL_KEYS, silence, type SignalLevels } from '~/constants/signals'
+import { HISTORY_LENGTH, type Frame, type WaveFrame } from '~/engine/create-renderer'
+import { follow, modulate, readSources, type Heard, type Outputs, type Phases } from '~/utils/modulate'
+import { createChoiceTracker } from '~/utils/track-choices'
+import { ease, follow as smooth, type Spectrum } from '~/utils/track-signals'
+import { createWave } from '~/utils/travel-wave'
 
 export interface LiveFrame extends Frame {
     settings: Settings
-    /** Level sent to the wave, from 0 to 1. */
-    pulse: number
-    /** Wave signal before treatment, newest first. */
-    rawHistory: Float32Array
-    bins?: Uint8Array
-    hertzPerBin: number
+    outputs: Outputs
+    levels: SignalLevels
+    /** What each sound source hears, before its thresholds. */
+    heard: Heard
+    /** Level sent to each wave, from 0 to 1. */
+    pulses: Record<WaveId, number>
+    spectrum?: Spectrum
 }
 
 /** The clock: advances time, listens, and publishes one frame that the stage and meters draw. */
 export const usePlayback = createGlobalState(() => {
     const { session } = useSession()
     const { capture, listen } = useMicrophone()
+    const { clock, takeHits } = useMusic()
 
     const isPlaying = ref(usePreferredReducedMotion().value !== 'reduce')
-    const history = new Float32Array(HISTORY_LENGTH)
-    const rawHistory = new Float32Array(HISTORY_LENGTH)
+    const travels: Record<WaveId, ReturnType<typeof createWave>> = {}
+    const travelOf = (id: WaveId) => travels[id] ??= createWave(HISTORY_LENGTH)
     const levels = silence()
-    const phases = atRest()
+    const heard: Heard = {}
+    const phases: Phases = {}
+    const choices = createChoiceTracker()
     let time = 0
     let soundMix = 0
     let pendingSteps = 0
 
+    const sourcesOf = (input: Input | null) => session.value.sources.filter(({ id }) => input?.parts.some(({ source }) => source === id))
+    /** A wave fades out with the microphone, unless a timed source also drives it. */
+    const presenceOf = (input: Input) => sourcesOf(input).every(({ type }) => type === 'sound') ? soundMix : 1
+
     function compose(sound?: ReturnType<typeof listen>): LiveFrame {
-        const { settings, motions } = session.value
-        const wave = motions.wave ? soundMix * motions.wave.limits[1] : 0
+        const { settings, sources, inputs, effects, waves } = session.value
+        const outputs = readSources(sources, heard, phases, settings.seed)
+        const pulses: LiveFrame['pulses'] = {}
+        const frames: Record<WaveId, WaveFrame> = {}
+        for (const id of effects.filter(isWave)) {
+            const level = inputs[`${id}.level`]
+            if (!level) continue
+            const { history, offset } = travelOf(id)
+            frames[id] = { mix: presenceOf(level) * level.limits[1], history, offset }
+            pulses[id] = presenceOf(level) * follow(level, outputs)
+        }
+        const received = effects.filter(isDeformation).map((id) => {
+            const wave = waves[id]
+            return [id, wave && frames[wave]]
+        })
         return {
-            settings: modulate(settings, motions, levels, phases),
+            settings: Object.assign(modulate(session.value, outputs), choices.read(session.value)),
+            outputs,
+            levels: { ...levels },
+            heard: { ...heard },
             time,
-            wave,
-            pulse: motions.wave ? soundMix * follow(motions.wave, levels) : 0,
-            history,
-            rawHistory,
-            bins: sound?.bins,
-            hertzPerBin: sound?.hertzPerBin ?? 0,
+            waves: Object.fromEntries(received),
+            pulses,
+            spectrum: sound?.spectrum,
         }
     }
 
@@ -55,23 +79,30 @@ export const usePlayback = createGlobalState(() => {
         soundMix += ((sound ? 1 : 0) - soundMix) * Math.min(seconds * 3, 1)
         if (!sound && soundMix < 0.01) soundMix = 0
 
-        const { motions, reactivity } = session.value
-        const { wave } = motions
-        for (const key of RANGE_KEYS) {
-            const motion = motions[key]
+        const { settings, sources, inputs, effects, reactivity } = session.value
+        const waves = effects.filter(isWave)
+        clock.advance(seconds)
+        for (const source of sources) {
+            if (source.type === 'rhythm') phases[source.id] = clock.position / source.beats
             // Counted in trips, so that changing the duration does not make the value jump.
-            if (motion && motion.mode !== 'sound') phases[key] += seconds / motion.seconds
+            else if (source.type !== 'sound') phases[source.id] = (phases[source.id] ?? 0) + seconds / source.seconds
         }
-        // Fixed 60 Hz steps keep the travel speed identical on every display.
+        // Fixed 60 Hz steps keep the smoothing and the waves identical on every display.
         for (pendingSteps += seconds * 60; pendingSteps >= 1; pendingSteps--) {
-            for (const key of SIGNAL_KEYS) levels[key] = smooth(levels[key], sound?.levels[key] ?? 0, reactivity)
-            history.copyWithin(1, 0, HISTORY_LENGTH - 1)
-            rawHistory.copyWithin(1, 0, HISTORY_LENGTH - 1)
-            // As a share of the high limit, which is how much the wave replaces the resting field.
-            history[0] = wave?.limits[1] ? follow(wave, levels) / wave.limits[1] : 0
-            rawHistory[0] = wave && sound ? sound.raw[wave.signal] : 0
+            for (const key of LEVEL_KEYS) levels[key] = smooth(levels[key], sound?.levels[key] ?? 0, reactivity)
+            // Full at once: smoothed on the way up, a hit would never reach the triggers.
+            const hits = takeHits()
+            for (const key of DRUM_KEYS) levels[key] = hits.has(key) ? 1 : smooth(levels[key], 0, reactivity)
+            for (const source of sources) if (source.type === 'sound') heard[source.id] = ease(heard[source.id] ?? 0, levels[source.signal], source.smoothing)
+            const outputs = readSources(sources, heard, phases, settings.seed)
+            for (const id of waves) {
+                const level = inputs[`${id}.level`]
+                // As a share of the high limit, which is how much the wave replaces the resting zones.
+                travelOf(id).advance(level?.limits[1] ? follow(level, outputs) / level.limits[1] : 0, frame.value.settings.speed)
+            }
         }
 
+        choices.advance(session.value, readSources(sources, heard, phases, settings.seed), phases, seconds)
         const next = compose(sound)
         time += seconds * next.settings.speed
         frame.value = next
@@ -85,8 +116,8 @@ export const usePlayback = createGlobalState(() => {
     // Frozen, the image still follows the controls.
     watch(session, () => {
         if (isPlaying.value) return
-        const { bins, hertzPerBin } = frame.value
-        frame.value = { ...compose(), bins, hertzPerBin }
+        const { spectrum } = frame.value
+        frame.value = { ...compose(), spectrum }
     }, { deep: true })
 
     return { frame, isPlaying }

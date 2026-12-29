@@ -1,33 +1,33 @@
 import { computed, ref } from 'vue'
 import { createGlobalState, useLocalStorage } from '@vueuse/core'
-import { parseSession, type Session } from '~/utils/parse-session'
+import { parseGraph, type GraphSession } from '~/utils/parse-graph'
 import { randomSettings } from '~/utils/random-settings'
 
 const UNDO_LIMIT = 50
 
 function read(raw: string) {
     try {
-        return parseSession(JSON.parse(raw))
+        return parseGraph(JSON.parse(raw))
     }
     catch {
-        return parseSession(null)
+        return parseGraph(null)
     }
 }
 
-const copy = (session: Session) => read(JSON.stringify(session))
+const copy = (session: GraphSession) => read(JSON.stringify(session))
 
 /** The preset being edited, kept between visits. */
 export const useSession = createGlobalState(() => {
-    const session = useLocalStorage<Session>('syncope:session', parseSession(null), {
+    const session = useLocalStorage<GraphSession>('syncope:graph', parseGraph(null), {
         serializer: { read, write: JSON.stringify },
     })
-    const previous = ref<Session[]>([])
+    const previous = ref<GraphSession[]>([])
 
     const remember = () => {
         previous.value = [...previous.value, copy(session.value)].slice(-UNDO_LIMIT)
     }
 
-    function load(preset: Session) {
+    function load(preset: GraphSession) {
         remember()
         session.value = copy(preset)
     }
@@ -39,11 +39,12 @@ export const useSession = createGlobalState(() => {
 
     function shuffle() {
         remember()
-        session.value.settings = randomSettings(session.value.settings, session.value.variations)
+        session.value.settings = randomSettings(session.value)
     }
 
     return {
         session,
+        remember,
         load,
         undo,
         canUndo: computed(() => previous.value.length > 0),

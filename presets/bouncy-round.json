@@ -1,0 +1,294 @@
+{
+    "version": 6,
+    "label": "Bouncy Round",
+    "palettes": [],
+    "reactivity": 0.2,
+    "settings": {
+        "shape": "circle",
+        "grid": "square",
+        "density": 43,
+        "gradient": 1,
+        "grain": 0.32,
+        "dither": 0.26,
+        "glitch": 0,
+        "flash": 0,
+        "speed": 1.75,
+        "palette": [
+            "#00008f",
+            "#5a4be0",
+            "#ffb3ad"
+        ],
+        "seed": 2.8765892420842865,
+        "deformation-1.field": "diagonal",
+        "deformation-1.effect": "shift",
+        "deformation-1.amount": 0.84
+    },
+    "variations": {
+        "shape": [
+            "circle",
+            "ring"
+        ],
+        "grid": [
+            "square",
+            "staggered"
+        ],
+        "deformation-1.field": null,
+        "deformation-1.effect": null,
+        "palette": [
+            [
+                "#00008f",
+                "#5a4be0",
+                "#ffb3ad"
+            ],
+            [
+                "#2a0a35",
+                "#9a5470",
+                "#bccbd6"
+            ],
+            [
+                "#4a0000",
+                "#a30000",
+                "#ff2a12"
+            ],
+            [
+                "#050505",
+                "#6b6b6b",
+                "#ffffff"
+            ],
+            [
+                "#f1ece2",
+                "#e8b52c",
+                "#12262f"
+            ]
+        ]
+    },
+    "sources": [
+        {
+            "id": "treble",
+            "type": "sound",
+            "signal": "treble",
+            "thresholds": [
+                0.31,
+                1
+            ],
+            "smoothing": 0,
+            "every": 1
+        },
+        {
+            "id": "bass",
+            "type": "sound",
+            "signal": "bass",
+            "thresholds": [
+                0.75,
+                1
+            ],
+            "smoothing": 0,
+            "every": 1
+        },
+        {
+            "id": "sound-new-1",
+            "type": "sound",
+            "signal": "onset",
+            "thresholds": [
+                0,
+                1
+            ],
+            "smoothing": 0,
+            "every": 1
+        },
+        {
+            "id": "alternate-new-1",
+            "type": "alternate",
+            "seconds": 25.5
+        },
+        {
+            "id": "sound-new-2",
+            "type": "sound",
+            "signal": "onset",
+            "thresholds": [
+                0,
+                0.63
+            ],
+            "smoothing": 0,
+            "every": 1
+        },
+        {
+            "id": "sound-new-3",
+            "type": "sound",
+            "signal": "volume",
+            "thresholds": [
+                0,
+                1
+            ],
+            "smoothing": 0,
+            "every": 1
+        },
+        {
+            "id": "random-new-1",
+            "type": "random",
+            "seconds": 47,
+            "path": 8
+        }
+    ],
+    "inputs": {
+        "density": {
+            "limits": [
+                16,
+                21
+            ],
+            "parts": [
+                {
+                    "source": "sound-new-3",
+                    "weight": 1,
+                    "isInverted": false
+                }
+            ]
+        },
+        "wave-1.level": {
+            "limits": [
+                0,
+                1
+            ],
+            "parts": [
+                {
+                    "source": "bass",
+                    "weight": 1,
+                    "isInverted": false
+                }
+            ]
+        },
+        "deformation-1.amount": {
+            "limits": [
+                0.31,
+                1
+            ],
+            "parts": [
+                {
+                    "source": "bass",
+                    "weight": 1,
+                    "isInverted": false
+                }
+            ]
+        },
+        "speed": null,
+        "gradient": {
+            "limits": [
+                0.35,
+                1
+            ],
+            "parts": [
+                {
+                    "source": "sound-new-1",
+                    "weight": 1,
+                    "isInverted": true
+                }
+            ]
+        },
+        "grain": {
+            "limits": [
+                0,
+                0.77
+            ],
+            "parts": [
+                {
+                    "source": "treble",
+                    "weight": 1,
+                    "isInverted": false
+                }
+            ]
+        },
+        "dither": {
+            "limits": [
+                0.06,
+                0.77
+            ],
+            "parts": [
+                {
+                    "source": "treble",
+                    "weight": 1,
+                    "isInverted": false
+                }
+            ]
+        },
+        "glitch": null,
+        "flash": null
+    },
+    "links": {
+        "shape": [
+            "sound-new-2"
+        ],
+        "grid": [
+            "random-new-1"
+        ],
+        "deformation-1.field": [],
+        "deformation-1.effect": [],
+        "palette": [
+            "alternate-new-1"
+        ]
+    },
+    "waves": {
+        "deformation-1": "wave-1"
+    },
+    "effects": [
+        "pattern",
+        "wave-1",
+        "deformation-1",
+        "motion",
+        "color",
+        "matter"
+    ],
+    "positions": {
+        "motion": {
+            "x": 1106,
+            "y": 655
+        },
+        "treble": {
+            "x": 917,
+            "y": 32
+        },
+        "bass": {
+            "x": 715,
+            "y": 446
+        },
+        "sound-new-1": {
+            "x": -14,
+            "y": 577
+        },
+        "alternate-new-1": {
+            "x": 0,
+            "y": 347
+        },
+        "pattern": {
+            "x": 447,
+            "y": -240
+        },
+        "color": {
+            "x": 325,
+            "y": 423
+        },
+        "deformation-1": {
+            "x": 1531,
+            "y": 408
+        },
+        "matter": {
+            "x": 1348,
+            "y": 0
+        },
+        "sound-new-2": {
+            "x": 72,
+            "y": -266
+        },
+        "sound-new-3": {
+            "x": -24,
+            "y": 103
+        },
+        "random-new-1": {
+            "x": -110,
+            "y": -60
+        },
+        "wave-1": {
+            "x": 1064,
+            "y": 323
+        }
+    }
+}

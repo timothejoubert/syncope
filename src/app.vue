@@ -1,45 +1,42 @@
 <script setup lang="ts">
 import { ref, useTemplateRef, watch } from 'vue'
 import { useFullscreen, useWakeLock } from '@vueuse/core'
-import { useDetection } from '~/composables/use-detection'
 import { useMicrophone } from '~/composables/use-microphone'
-import { usePresets } from '~/composables/use-presets'
 import { usePlayback } from '~/composables/use-playback'
 import { useSession } from '~/composables/use-session'
 import { useShortcuts } from '~/composables/use-shortcuts'
-import { CHOICE_KEYS, RANGE_KEYS, RANGES } from '~/constants/settings'
-import VChoiceSetting from '~/components/VChoiceSetting.vue'
-import VDetection from '~/components/VDetection.vue'
-import VMeters from '~/components/VMeters.vue'
-import VPaletteSetting from '~/components/VPaletteSetting.vue'
+import { useMusic } from '~/composables/use-music'
+import VFrequencies from '~/components/VFrequencies.vue'
+import VGraph from '~/components/VGraph.vue'
 import VPresets from '~/components/VPresets.vue'
-import VRangeSetting from '~/components/VRangeSetting.vue'
-import VReactions from '~/components/VReactions.vue'
-import VSavePreset from '~/components/VSavePreset.vue'
 import VSlider from '~/components/VSlider.vue'
 import VStage from '~/components/VStage.vue'
-import VTabs from '~/components/VTabs.vue'
-
-const TABS = { display: 'Affichage', microphone: 'Micro', reactions: 'Réactions' }
-const rangesOf = (group: 'pattern' | 'matter') => RANGE_KEYS.filter(key => RANGES[key].group === group)
 
 const { session, undo, canUndo, shuffle } = useSession()
-const { canSave } = usePresets()
 const { isPlaying } = usePlayback()
 const { capture, isStarting, error, start, stop } = useMicrophone()
-const { mark } = useDetection()
 
-const tab = ref<keyof typeof TABS>('display')
+const isGraphShown = ref(true)
+const isTuning = ref(false)
+const tuneButton = useTemplateRef('tuneButton')
+
+function closeTuning() {
+    isTuning.value = false
+    tuneButton.value?.focus()
+}
 
 const { isSupported: canGoFullscreen, isFullscreen, toggle: toggleFullscreen } = useFullscreen(useTemplateRef('stage'))
 const { request, release } = useWakeLock()
 // The system may refuse, on low battery for instance: the screen then sleeps as usual.
 watch(isFullscreen, active => active ? request('screen').catch(() => {}) : release())
 
+const { tap } = useMusic()
+
 useShortcuts({
+    t: tap,
     f: toggleFullscreen,
-    d: () => {
-        if (capture.value) mark()
+    g: () => {
+        isGraphShown.value = !isGraphShown.value
     },
 })
 </script>
@@ -52,137 +49,126 @@ useShortcuts({
         >
             <VStage />
         </div>
-        <div :class="$style.panel">
-            <div :class="$style.head">
-                <div :class="$style.top">
-                    <h1 :class="$style.title">
-                        Syncope
-                    </h1>
-                    <VSavePreset v-if="canSave" />
-                    <button
-                        v-if="canGoFullscreen"
-                        type="button"
-                        aria-keyshortcuts="F"
-                        @click="toggleFullscreen"
-                    >
-                        Plein écran (F)
-                    </button>
-                </div>
-                <div :class="$style.actions">
-                    <button
-                        type="button"
-                        :class="$style.shuffle"
-                        @click="shuffle"
-                    >
-                        Hasard
-                    </button>
-                    <button
-                        type="button"
-                        :disabled="!canUndo"
-                        @click="undo"
-                    >
-                        Précédent
-                    </button>
-                    <button
-                        type="button"
-                        @click="isPlaying = !isPlaying"
-                    >
-                        {{ isPlaying ? 'Figer' : 'Animer' }}
-                    </button>
-                    <button
-                        type="button"
-                        :aria-pressed="!!capture"
-                        :disabled="isStarting"
-                        @click="capture ? stop() : start()"
-                    >
-                        Micro
-                    </button>
-                </div>
+        <div :class="$style.bar">
+            <h1 :class="$style.title">
+                Syncope
+            </h1>
+            <div
+                role="group"
+                aria-label="Image"
+                :class="$style.group"
+            >
+                <button
+                    type="button"
+                    :class="$style.shuffle"
+                    @click="shuffle"
+                >
+                    Hasard
+                </button>
+                <button
+                    type="button"
+                    :disabled="!canUndo"
+                    @click="undo"
+                >
+                    Annuler
+                </button>
+                <button
+                    type="button"
+                    @click="isPlaying = !isPlaying"
+                >
+                    {{ isPlaying ? 'Figer' : 'Animer' }}
+                </button>
+            </div>
+            <div
+                role="group"
+                aria-label="Son"
+                :class="$style.group"
+            >
+                <button
+                    type="button"
+                    :aria-pressed="!!capture"
+                    :disabled="isStarting"
+                    @click="capture ? stop() : start()"
+                >
+                    Micro
+                </button>
+                <button
+                    ref="tuneButton"
+                    type="button"
+                    aria-controls="frequencies"
+                    :aria-expanded="isTuning"
+                    @click="isTuning = !isTuning"
+                >
+                    Fréquences
+                </button>
+                <VSlider
+                    v-model="session.reactivity"
+                    label="Réactivité"
+                    title="La rapidité avec laquelle les signaux suivent le son"
+                    :class="$style.reactivity"
+                    :min="0"
+                    :max="1"
+                    :step="0.05"
+                />
                 <p
                     role="status"
                     :class="$style.note"
                 >
                     {{ error }}
                 </p>
-                <VPresets />
             </div>
-            <VTabs
-                v-model="tab"
-                label="Réglages"
-                :tabs="TABS"
+            <div
+                role="group"
+                aria-label="Affichage"
+                :class="$style.group"
             >
-                <template #display>
-                    <section :class="$style.group">
-                        <h2>Motif</h2>
-                        <VChoiceSetting
-                            v-for="key in CHOICE_KEYS"
-                            :key="key"
-                            :name="key"
-                        />
-                        <VRangeSetting
-                            v-for="key in rangesOf('pattern')"
-                            :key="key"
-                            :name="key"
-                        />
-                        <VRangeSetting name="wave" />
-                    </section>
-                    <section :class="$style.group">
-                        <h2>Matière</h2>
-                        <VPaletteSetting />
-                        <VRangeSetting
-                            v-for="key in rangesOf('matter')"
-                            :key="key"
-                            :name="key"
-                        />
-                    </section>
-                </template>
-                <template #microphone>
-                    <VSlider
-                        v-model="session.reactivity"
-                        label="Réactivité, de douce à nerveuse"
-                        :min="0"
-                        :max="1"
-                        :step="0.05"
-                    />
-                    <template v-if="capture">
-                        <VMeters />
-                        <VDetection />
-                    </template>
-                    <p
-                        v-else
-                        :class="$style.note"
-                    >
-                        Active le micro pour voir ce qu'il capte. Le son reste dans cette page.
-                    </p>
-                </template>
-                <template #reactions>
-                    <VReactions />
-                </template>
-            </VTabs>
+                <button
+                    type="button"
+                    aria-keyshortcuts="G"
+                    @click="isGraphShown = !isGraphShown"
+                >
+                    {{ isGraphShown ? 'Masquer' : 'Afficher' }} l’interface (G)
+                </button>
+                <button
+                    v-if="canGoFullscreen"
+                    type="button"
+                    aria-keyshortcuts="F"
+                    @click="toggleFullscreen"
+                >
+                    Plein écran (F)
+                </button>
+            </div>
         </div>
+        <VPresets
+            v-show="isGraphShown"
+            :class="$style.presets"
+        />
+        <VGraph
+            v-show="isGraphShown"
+            :class="$style.graph"
+        />
+        <!-- After the graph, which it covers. -->
+        <VFrequencies
+            v-if="isTuning"
+            id="frequencies"
+            :class="$style.frequencies"
+            @keydown.esc="closeTuning"
+        />
     </main>
 </template>
 
 <style lang="scss" module>
 .root {
-    @include from-desktop {
-        display: grid;
-        height: 100dvh;
-        grid-template-columns: 1fr 30rem;
-    }
+    position: relative;
+    display: grid;
+    height: 100dvh;
+    grid-template-rows: auto auto minmax(0, 1fr);
 }
 
-// On a phone the image stays in view while the settings scroll under it.
+// The image fills the page, under everything else.
 .stage {
-    position: sticky;
-    z-index: 3;
-    top: 0;
-    height: 45dvh;
-
-    @include from-desktop {
-        position: static;
-        height: 100%;
-    }
+    position: absolute;
+    inset: 0;
 
     &:fullscreen {
         height: 100%;
@@ -190,37 +176,51 @@ useShortcuts({
     }
 }
 
-.panel {
-    @include from-desktop {
-        overflow-y: auto;
-    }
-
-    // Actions and presets stay in view when there is room left for the settings.
-    @media (width >= 60rem) and (height >= 45rem) {
-        display: grid;
-        grid-template-rows: auto auto 1fr;
-        overflow-y: hidden;
-
-        > [role='tabpanel'] {
-            overflow-y: auto;
-        }
-    }
+.bar,
+.presets {
+    position: relative;
+    padding: 0.75rem 1.25rem;
+    background: $color-ground;
 }
 
-.head {
-    display: grid;
-    padding: 1.25rem;
-    gap: 0.9rem;
-}
-
-.top {
+.bar {
     display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem 0;
+}
+
+.group {
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 0.6rem;
+
+    + .group {
+        padding-left: 1.25rem;
+        border-left: 1px solid $color-line;
+        margin-left: 1.25rem;
+    }
+
+    // Apart, on the right.
+    &:last-child {
+        padding-left: 0;
+        border-left: 0;
+        margin-left: auto;
+    }
+
+    > button:is([aria-pressed='true'], [aria-expanded='true']) {
+        background: $color-text;
+        color: $color-ground;
+    }
+}
+
+.presets {
+    padding-top: 0;
 }
 
 .title {
-    margin-right: auto;
+    margin-right: 1.25rem;
     font-family: 'Anybody Variable', 'Arial Black', sans-serif;
     font-size: 1.5rem;
     font-stretch: 130%;
@@ -228,30 +228,30 @@ useShortcuts({
     line-height: 1;
 }
 
-.actions {
-    display: grid;
-    gap: 0.6rem;
-    grid-template-columns: repeat(4, 1fr);
-
-    > button {
-        padding-inline: 0.25rem;
-
-        &[aria-pressed='true'] {
-            background: $color-text;
-            color: $color-ground;
-        }
-    }
-}
-
-.shuffle {
+.group > .shuffle {
     background: $color-text;
     color: $color-ground;
     font-weight: 600;
 }
 
-.group {
-    display: grid;
-    gap: 0.25rem;
+.reactivity {
+    width: 11rem;
+
+    > input {
+        height: 1.5rem;
+    }
+}
+
+.graph {
+    grid-area: 3 / 1;
+}
+
+.frequencies {
+    position: relative;
+    z-index: 1;
+    margin: 1rem;
+    grid-area: 3 / 1;
+    place-self: start end;
 }
 
 .note {

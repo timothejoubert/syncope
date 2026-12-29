@@ -25,7 +25,7 @@ watch(frame, redraw)
         ref="canvas"
         :class="$style.root"
         role="img"
-        aria-label="Motif généré par les réglages"
+        aria-label="Motif généré par les paramètres"
     />
 </template>
 

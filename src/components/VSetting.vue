@@ -1,63 +1,91 @@
-<script setup lang="ts" generic="T extends string">
-defineProps<{
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useGraph } from '~/composables/use-graph'
+import { useSession } from '~/composables/use-session'
+import { isLinkKey, type TargetKey } from '~/constants/graph'
+import { SETTING_HINTS } from '~/constants/hints'
+import { nameOf } from '~/constants/settings'
+import { sourceNames } from '~/utils/source-names'
+import VConnector from '~/components/VConnector.vue'
+
+const props = defineProps<{
+    name: TargetKey
     label: string
     value?: string
-    modes: Partial<Record<T, string>>
+    /** Instead of the explanation of the setting. */
+    hint?: string
 }>()
 
-const mode = defineModel<T>({ required: true })
+const { session } = useSession()
+const { sourcesOf } = useGraph()
+const linked = computed(() => {
+    const names = sourceNames(session.value)
+    return sourcesOf(props.name).map(id => names[id]).join(', ')
+})
 </script>
 
 <template>
     <div
         role="group"
         :aria-label="label"
-        :class="$style.root"
+        :class="[$style.root, $slots.inline && $style['root--inline']]"
     >
-        <span :class="$style.name">
+        <VConnector
+            :end="{ key: name }"
+            :label="linked ? `Relier ${label}, relié à ${linked}` : `Relier ${label}`"
+            :is-linked="linked !== ''"
+            :class="$style.connector"
+        />
+        <span
+            :title="hint ?? SETTING_HINTS[nameOf(name) as keyof typeof SETTING_HINTS]"
+        >
             {{ label }}
             <span
                 v-if="value"
                 :class="$style.value"
             >{{ value }}</span>
         </span>
-        <div>
-            <slot />
-        </div>
-        <select
-            v-model="mode"
-            :aria-label="`${label}, mode`"
-        >
-            <option
-                v-for="(name, key) in modes"
-                :key="key"
-                :value="key"
-            >
-                {{ name }}
-            </option>
-        </select>
+        <slot name="inline" />
+        <!-- Several sources on a value have a line each, below. -->
+        <span
+            v-if="linked && (isLinkKey(name) || sourcesOf(name).length === 1)"
+            :class="$style.linked"
+        >{{ linked }}</span>
         <div
-            v-if="$slots.options"
-            :class="$style.options"
+            v-if="$slots.default"
+            :class="$style.control"
         >
-            <slot name="options" />
+            <slot />
         </div>
     </div>
 </template>
 
 <style lang="scss" module>
 .root {
+    --v-setting-height: 1.75rem;
+
+    position: relative;
     display: grid;
-    align-items: start;
-    gap: 0.25rem 0.75rem;
-    grid-template-columns: 6.75rem 1fr 7.5rem;
+    align-items: center;
+    gap: 0 0.75rem;
+    grid-template-columns: auto 1fr;
+    grid-template-rows: minmax(var(--v-setting-height), auto);
 }
 
-.name {
-    display: grid;
-    min-height: $control-height;
-    align-content: center;
-    line-height: 1.2;
+.root--inline {
+    --v-setting-height: #{$control-height};
+
+    grid-template-columns: 5rem 1fr;
+}
+
+// Out of the node padding, so that it sits on the edge of the node, level with the name.
+.connector {
+    top: calc(var(--v-setting-height) / 2);
+    left: -1rem;
+}
+
+.root > [title] {
+    width: fit-content;
 }
 
 .value {
@@ -65,8 +93,12 @@ const mode = defineModel<T>({ required: true })
     font-variant-numeric: tabular-nums;
 }
 
-.options {
-    padding-bottom: 0.75rem;
-    grid-column: 2 / -1;
+.linked {
+    color: $color-muted;
+    text-align: right;
+}
+
+.control {
+    grid-column: 1 / -1;
 }
 </style>
