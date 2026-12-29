@@ -1,0 +1,234 @@
+{
+    "version": 6,
+    "label": "Écho dub",
+    "palettes": [],
+    "reactivity": 0.4,
+    "settings": {
+        "shape": "circle",
+        "grid": "rings",
+        "density": 16,
+        "gradient": 0.7,
+        "grain": 0.45,
+        "dither": 0,
+        "glitch": 0,
+        "flash": 0,
+        "speed": 1.75,
+        "palette": [
+            "#0b1f17",
+            "#b5722a",
+            "#f2dfa8"
+        ],
+        "seed": 3,
+        "deformation-1.field": "radial",
+        "deformation-1.effect": "size",
+        "deformation-1.amount": 0.68,
+        "deformation-2.field": "noise",
+        "deformation-2.effect": "shift",
+        "deformation-2.amount": 0.25
+    },
+    "variations": {
+        "shape": [
+            "circle",
+            "band",
+            "ring"
+        ],
+        "grid": null,
+        "deformation-1.field": null,
+        "deformation-1.effect": null,
+        "deformation-2.field": null,
+        "deformation-2.effect": null,
+        "palette": [
+            [
+                "#0b1f17",
+                "#b5722a",
+                "#f2dfa8"
+            ],
+            [
+                "#1a0f0a",
+                "#a8321f",
+                "#f0b541"
+            ],
+            [
+                "#0d1b2a",
+                "#1f7a63",
+                "#f4e4bc"
+            ]
+        ]
+    },
+    "sources": [
+        {
+            "id": "bass",
+            "type": "sound",
+            "signal": "bass",
+            "thresholds": [
+                0.59,
+                0.99
+            ],
+            "smoothing": 0.05,
+            "every": 1
+        },
+        {
+            "id": "mid",
+            "type": "sound",
+            "signal": "mid",
+            "thresholds": [
+                0.3,
+                0.9
+            ],
+            "smoothing": 0.25,
+            "every": 1
+        },
+        {
+            "id": "treble",
+            "type": "sound",
+            "signal": "treble",
+            "thresholds": [
+                0.3,
+                1
+            ],
+            "smoothing": 0.2,
+            "every": 1
+        },
+        {
+            "id": "random-new-1",
+            "type": "random",
+            "seconds": 27,
+            "path": 9
+        },
+        {
+            "id": "alternate-new-1",
+            "type": "alternate",
+            "seconds": 40
+        }
+    ],
+    "inputs": {
+        "density": null,
+        "wave-1.level": {
+            "limits": [
+                0,
+                1
+            ],
+            "parts": [
+                {
+                    "source": "bass",
+                    "weight": 1,
+                    "isInverted": false
+                }
+            ]
+        },
+        "wave-2.level": {
+            "limits": [
+                0,
+                1
+            ],
+            "parts": [
+                {
+                    "source": "mid",
+                    "weight": 1,
+                    "isInverted": false
+                }
+            ]
+        },
+        "deformation-1.amount": null,
+        "deformation-2.amount": null,
+        "speed": null,
+        "gradient": null,
+        "grain": {
+            "limits": [
+                0.3,
+                0.75
+            ],
+            "parts": [
+                {
+                    "source": "treble",
+                    "weight": 1,
+                    "isInverted": false
+                }
+            ]
+        },
+        "dither": null,
+        "glitch": null,
+        "flash": null
+    },
+    "links": {
+        "shape": [
+            "random-new-1"
+        ],
+        "grid": [],
+        "deformation-1.field": [],
+        "deformation-1.effect": [],
+        "deformation-2.field": [],
+        "deformation-2.effect": [],
+        "palette": [
+            "alternate-new-1"
+        ]
+    },
+    "waves": {
+        "deformation-1": "wave-1",
+        "deformation-2": "wave-2"
+    },
+    "effects": [
+        "pattern",
+        "wave-1",
+        "wave-2",
+        "deformation-1",
+        "deformation-2",
+        "motion",
+        "color",
+        "matter"
+    ],
+    "positions": {
+        "bass": {
+            "x": 0,
+            "y": 0
+        },
+        "mid": {
+            "x": 0,
+            "y": 257
+        },
+        "treble": {
+            "x": 7,
+            "y": 484
+        },
+        "random-new-1": {
+            "x": 21,
+            "y": 714
+        },
+        "alternate-new-1": {
+            "x": 14,
+            "y": 930
+        },
+        "wave-1": {
+            "x": 344,
+            "y": 0
+        },
+        "wave-2": {
+            "x": 350,
+            "y": 247
+        },
+        "pattern": {
+            "x": 781,
+            "y": 728
+        },
+        "deformation-1": {
+            "x": 823,
+            "y": -1
+        },
+        "deformation-2": {
+            "x": 1244,
+            "y": 301
+        },
+        "motion": {
+            "x": 1687,
+            "y": 62
+        },
+        "color": {
+            "x": 1694,
+            "y": 817
+        },
+        "matter": {
+            "x": 1691,
+            "y": 565
+        }
+    }
+}

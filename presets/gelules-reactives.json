@@ -113,10 +113,10 @@
             "signal": "onset",
             "thresholds": [
                 0,
-                0.82
+                0.62
             ],
             "smoothing": 0,
-            "every": 1
+            "every": 4
         },
         {
             "id": "sound-new-3",
@@ -132,7 +132,7 @@
         {
             "id": "random-new-1",
             "type": "random",
-            "seconds": 60,
+            "seconds": 45,
             "path": 8
         }
     ],
@@ -258,11 +258,11 @@
         },
         "sound-new-1": {
             "x": -14,
-            "y": 577
+            "y": 602
         },
         "alternate-new-1": {
-            "x": 0,
-            "y": 347
+            "x": -10,
+            "y": 429
         },
         "pattern": {
             "x": 345,
@@ -286,11 +286,11 @@
         },
         "sound-new-3": {
             "x": -37,
-            "y": 100
+            "y": 230
         },
         "random-new-1": {
             "x": -110,
-            "y": -60
+            "y": 61
         },
         "wave-1": {
             "x": 1081,
