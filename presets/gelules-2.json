@@ -1,0 +1,92 @@
+{
+    "version": 4,
+    "label": "Gélules 2",
+    "settings": {
+        "shape": "circle",
+        "grid": "columns",
+        "field": "waves",
+        "effect": "thickness",
+        "density": 47,
+        "amount": 1,
+        "gradient": 0.54,
+        "grain": 0.66,
+        "dither": 0.79,
+        "glitch": 0,
+        "flash": 0,
+        "speed": 1,
+        "palette": [
+            "#f1ece2",
+            "#e8b52c",
+            "#12262f"
+        ],
+        "seed": 1.7
+    },
+    "variations": {
+        "shape": null,
+        "grid": null,
+        "field": null,
+        "effect": null,
+        "palette": null
+    },
+    "palettes": [],
+    "motions": {
+        "density": {
+            "mode": "sound",
+            "signal": "onset",
+            "limits": [
+                57,
+                60
+            ],
+            "isInverted": true
+        },
+        "amount": {
+            "mode": "sound",
+            "signal": "bass",
+            "limits": [
+                0.4,
+                1
+            ],
+            "isInverted": true
+        },
+        "gradient": {
+            "mode": "sound",
+            "signal": "treble",
+            "limits": [
+                0.74,
+                1
+            ],
+            "isInverted": true
+        },
+        "grain": {
+            "mode": "sound",
+            "signal": "treble",
+            "limits": [
+                0,
+                1
+            ],
+            "isInverted": false
+        },
+        "dither": {
+            "mode": "sound",
+            "signal": "treble",
+            "limits": [
+                0,
+                0.59
+            ],
+            "isInverted": true
+        },
+        "glitch": null,
+        "flash": null,
+        "speed": null,
+        "wave": {
+            "mode": "sound",
+            "signal": "bass",
+            "limits": [
+                0,
+                1
+            ],
+            "isInverted": false
+        }
+    },
+    "reactivity": 0.5
+}

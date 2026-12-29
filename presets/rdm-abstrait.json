@@ -1,0 +1,76 @@
+{
+    "version": 4,
+    "label": "RDM abstrait",
+    "settings": {
+        "shape": "band",
+        "grid": "square",
+        "field": "radial",
+        "effect": "vanish",
+        "density": 35,
+        "amount": 0.39,
+        "gradient": 1,
+        "grain": 0.51,
+        "dither": 0,
+        "glitch": 0,
+        "flash": 0.12,
+        "speed": 1.3,
+        "palette": [
+            "#050505",
+            "#6b6b6b",
+            "#ffffff"
+        ],
+        "seed": 1.7
+    },
+    "variations": {
+        "shape": null,
+        "grid": null,
+        "field": null,
+        "effect": null,
+        "palette": null
+    },
+    "palettes": [],
+    "motions": {
+        "density": null,
+        "amount": {
+            "mode": "sound",
+            "signal": "bass",
+            "limits": [
+                0,
+                1
+            ],
+            "isInverted": false
+        },
+        "gradient": null,
+        "grain": {
+            "mode": "sound",
+            "signal": "volume",
+            "limits": [
+                0,
+                1
+            ],
+            "isInverted": true
+        },
+        "dither": {
+            "mode": "sound",
+            "signal": "treble",
+            "limits": [
+                0,
+                1
+            ],
+            "isInverted": false
+        },
+        "glitch": null,
+        "flash": null,
+        "speed": null,
+        "wave": {
+            "mode": "sound",
+            "signal": "volume",
+            "limits": [
+                0,
+                1
+            ],
+            "isInverted": false
+        }
+    },
+    "reactivity": 0.4
+}

@@ -4,16 +4,16 @@
     "settings": {
         "shape": "line",
         "grid": "staggered",
-        "field": "waves",
+        "field": "noise",
         "effect": "thickness",
-        "density": 10,
+        "density": 34,
         "amount": 0.74,
-        "gradient": 0.64,
+        "gradient": 0.29,
         "grain": 0.5,
         "dither": 1,
         "glitch": 0,
         "flash": 0,
-        "speed": 1,
+        "speed": 0,
         "palette": [
             "#050505",
             "#6b6b6b",
@@ -31,7 +31,15 @@
     "palettes": [],
     "motions": {
         "density": null,
-        "amount": null,
+        "amount": {
+            "mode": "sound",
+            "signal": "volume",
+            "limits": [
+                0,
+                1
+            ],
+            "isInverted": true
+        },
         "gradient": null,
         "grain": {
             "mode": "sound",

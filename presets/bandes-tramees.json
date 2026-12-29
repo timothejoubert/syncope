@@ -2,18 +2,18 @@
     "version": 4,
     "label": "Bandes tramées",
     "settings": {
-        "shape": "band",
-        "grid": "square",
-        "field": "noise",
+        "shape": "taper",
+        "grid": "columns",
+        "field": "radial",
         "effect": "shift",
-        "density": 6,
-        "amount": 0.56,
-        "gradient": 0.85,
+        "density": 60,
+        "amount": 1,
+        "gradient": 0.65,
         "grain": 0,
-        "dither": 0.47,
-        "glitch": 0,
+        "dither": 1,
+        "glitch": 0.43,
         "flash": 0,
-        "speed": 1,
+        "speed": 0,
         "palette": [
             "#00008f",
             "#5a4be0",
@@ -22,39 +22,142 @@
         "seed": 1.7
     },
     "variations": {
-        "shape": null,
-        "grid": null,
-        "field": null,
-        "effect": null,
-        "palette": null
+        "shape": [
+            "taper",
+            "line",
+            "circle",
+            "arc",
+            "band"
+        ],
+        "grid": [
+            "columns",
+            "square",
+            "staggered",
+            "rings"
+        ],
+        "field": [
+            "waves",
+            "noise",
+            "radial"
+        ],
+        "effect": [
+            "shift",
+            "length",
+            "thickness",
+            "rotation",
+            "vanish"
+        ],
+        "palette": [
+            [
+                "#00008f",
+                "#5a4be0",
+                "#ffb3ad"
+            ],
+            [
+                "#2a0a35",
+                "#9a5470",
+                "#bccbd6"
+            ],
+            [
+                "#4a0000",
+                "#a30000",
+                "#ff2a12"
+            ],
+            [
+                "#050505",
+                "#6b6b6b",
+                "#ffffff"
+            ],
+            [
+                "#f1ece2",
+                "#e8b52c",
+                "#12262f"
+            ]
+        ]
     },
     "palettes": [],
     "motions": {
-        "density": null,
-        "amount": null,
-        "gradient": null,
+        "density": {
+            "mode": "sound",
+            "signal": "onset",
+            "limits": [
+                60,
+                60
+            ],
+            "isInverted": false
+        },
+        "amount": {
+            "mode": "sound",
+            "signal": "mid",
+            "limits": [
+                1,
+                1
+            ],
+            "isInverted": false
+        },
+        "gradient": {
+            "mode": "sound",
+            "signal": "mid",
+            "limits": [
+                0.65,
+                1
+            ],
+            "isInverted": false
+        },
         "grain": {
             "mode": "sound",
             "signal": "treble",
             "limits": [
                 0,
-                0.4
+                0.55
             ],
             "isInverted": false
         },
-        "dither": null,
-        "glitch": null,
-        "flash": null,
-        "speed": null,
+        "dither": {
+            "mode": "sound",
+            "signal": "bass",
+            "limits": [
+                1,
+                1
+            ],
+            "isInverted": false
+        },
+        "glitch": {
+            "mode": "sound",
+            "signal": "onset",
+            "limits": [
+                0.43,
+                0.68
+            ],
+            "isInverted": false
+        },
+        "flash": {
+            "mode": "sound",
+            "signal": "treble",
+            "limits": [
+                0,
+                0.3
+            ],
+            "isInverted": false
+        },
+        "speed": {
+            "mode": "sound",
+            "signal": "volume",
+            "limits": [
+                0,
+                0.75
+            ],
+            "isInverted": false
+        },
         "wave": {
             "mode": "sound",
             "signal": "bass",
             "limits": [
                 0,
-                1
+                0.4
             ],
             "isInverted": false
         }
     },
-    "reactivity": 0.5
+    "reactivity": 0.15
 }
