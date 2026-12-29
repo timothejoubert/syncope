@@ -56,8 +56,8 @@ L'interface reste en gris neutres : la couleur appartient à l'image.
 ## Spécificités
 
 - `docs/prototype/` : planche de références et premier essai, archivés. Ne pas
-  les faire évoluer. Ses images appartiennent à leurs auteurs : elles seraient
-  visibles sur GitHub si le repo devient public.
+  les faire évoluer. Ses images appartiennent à leurs auteurs, crédités dans la
+  page ; le repo est public et Timothé a choisi de les y laisser.
 - Le même réglage doit donner la même image : l'ordre des options et le calcul
   du shader font partie du format enregistré.
 - TypeScript reste en 6.0 tant que typescript-eslint ne supporte pas TS 7.
