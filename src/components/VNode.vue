@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useCollapsed } from '~/composables/use-collapsed'
+import { useGraph } from '~/composables/use-graph'
+import { useSession } from '~/composables/use-session'
+import { canDisable } from '~/constants/graph'
 
 const props = defineProps<{
     id: string
@@ -10,6 +13,10 @@ const props = defineProps<{
 }>()
 
 defineEmits<{ remove: [] }>()
+
+const { session } = useSession()
+const { toggleDisabled } = useGraph()
+const isDisabled = computed(() => session.value.disabled.includes(props.id))
 
 const collapsed = useCollapsed()
 const isCollapsed = computed({
@@ -23,7 +30,7 @@ const isCollapsed = computed({
 <template>
     <article
         :aria-label="label"
-        :class="[$style.root, isSelected && $style['root--selected'], isCollapsed && $style['root--collapsed']]"
+        :class="[$style.root, isSelected && $style['root--selected'], isCollapsed && $style['root--collapsed'], isDisabled && $style['root--disabled']]"
     >
         <!-- `v-node-handle` is where VGraph lets a node be dragged from. -->
         <header :class="['v-node-handle', $style.head]">
@@ -31,6 +38,22 @@ const isCollapsed = computed({
                 {{ label }}
             </h2>
             <slot name="actions" />
+            <button
+                v-if="canDisable(id)"
+                type="button"
+                :class="[$style.button, $style.power]"
+                :aria-pressed="isDisabled"
+                :aria-label="`Désactiver ${label}`"
+                :title="isDisabled ? 'Réactiver' : 'Désactiver, en gardant les réglages et les câbles'"
+                @click="toggleDisabled(id)"
+            >
+                <svg
+                    viewBox="0 0 16 16"
+                    aria-hidden="true"
+                >
+                    <path d="M8 1.5v6M4.5 3.8a5.5 5.5 0 1 0 7 0" />
+                </svg>
+            </button>
             <button
                 type="button"
                 :class="$style.button"
@@ -81,6 +104,20 @@ const isCollapsed = computed({
     width: 15.5rem;
 }
 
+.root--disabled {
+    border-style: dashed;
+
+    .head > h2 {
+        color: $color-muted;
+        text-decoration: line-through;
+    }
+
+    // Still readable: its settings can be prepared before it comes back.
+    .body {
+        opacity: 0.7;
+    }
+}
+
 .head {
     display: flex;
     min-height: 2.25rem;
@@ -111,6 +148,24 @@ const isCollapsed = computed({
     background: none;
     font-size: 1.25rem;
     line-height: 1;
+}
+
+.power {
+    display: grid;
+    place-items: center;
+
+    > svg {
+        width: 0.875rem;
+        fill: none;
+        stroke: currentcolor;
+        stroke-linecap: round;
+        stroke-width: 1.75;
+    }
+
+    &[aria-pressed='true'] {
+        background: $color-text;
+        color: $color-ground;
+    }
 }
 
 .body {

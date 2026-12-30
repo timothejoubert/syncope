@@ -1,16 +1,18 @@
-import { ref, shallowRef, watch } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import { createGlobalState, usePreferredReducedMotion, useRafFn } from '@vueuse/core'
 import { useMicrophone } from '~/composables/use-microphone'
 import { useMusic } from '~/composables/use-music'
 import { useSession } from '~/composables/use-session'
-import { isDeformation, isWave, type Input } from '~/constants/graph'
+import { isDeformation, isWave, type Input, type MotionKey } from '~/constants/graph'
 import type { Settings, WaveId } from '~/constants/settings'
 import { DRUM_KEYS, LEVEL_KEYS, silence, type SignalLevels } from '~/constants/signals'
 import { HISTORY_LENGTH, type Frame, type WaveFrame } from '~/engine/create-renderer'
 import { follow, modulate, readSources, type Heard, type Outputs, type Phases } from '~/utils/modulate'
 import { createChoiceTracker } from '~/utils/track-choices'
+import { createConditionTracker, type Verdict } from '~/utils/track-conditions'
 import { ease, follow as smooth, type Spectrum } from '~/utils/track-signals'
 import { createWave } from '~/utils/travel-wave'
+import { withoutDisabled } from '~/utils/without-disabled'
 
 export interface LiveFrame extends Frame {
     settings: Settings
@@ -20,6 +22,8 @@ export interface LiveFrame extends Frame {
     heard: Heard
     /** Level sent to each wave, from 0 to 1. */
     pulses: Record<WaveId, number>
+    /** Of each input that has conditions. */
+    verdicts: Partial<Record<MotionKey, Verdict>>
     spectrum?: Spectrum
 }
 
@@ -28,6 +32,7 @@ export const usePlayback = createGlobalState(() => {
     const { session } = useSession()
     const { capture, listen } = useMicrophone()
     const { clock, takeHits } = useMusic()
+    const active = computed(() => withoutDisabled(session.value))
 
     const isPlaying = ref(usePreferredReducedMotion().value !== 'reduce')
     const travels: Record<WaveId, ReturnType<typeof createWave>> = {}
@@ -36,17 +41,22 @@ export const usePlayback = createGlobalState(() => {
     const heard: Heard = {}
     const phases: Phases = {}
     const choices = createChoiceTracker()
+    const conditions = createConditionTracker()
     let time = 0
     let soundMix = 0
     let pendingSteps = 0
 
-    const sourcesOf = (input: Input | null) => session.value.sources.filter(({ id }) => input?.parts.some(({ source }) => source === id))
+    const sourcesOf = (input: Input | null) => active.value.sources.filter(({ id }) => input?.parts.some(({ source }) => source === id))
     /** A wave fades out with the microphone, unless a timed source also drives it. */
     const presenceOf = (input: Input) => sourcesOf(input).every(({ type }) => type === 'sound') ? soundMix : 1
 
-    function compose(sound?: ReturnType<typeof listen>): LiveFrame {
-        const { settings, sources, inputs, effects, waves } = session.value
+    /** By default, without fading. */
+    function compose(sound?: ReturnType<typeof listen>, seconds = Infinity): LiveFrame {
+        const { settings, sources, effects, waves } = active.value
         const outputs = readSources(sources, heard, phases, settings.seed)
+        const options = choices.read(active.value)
+        conditions.advance(active.value, outputs, Object.assign({ ...settings }, options), seconds)
+        const inputs = conditions.apply(active.value.inputs)
         const pulses: LiveFrame['pulses'] = {}
         const frames: Record<WaveId, WaveFrame> = {}
         for (const id of effects.filter(isWave)) {
@@ -61,13 +71,14 @@ export const usePlayback = createGlobalState(() => {
             return [id, wave && frames[wave]]
         })
         return {
-            settings: Object.assign(modulate(session.value, outputs), choices.read(session.value)),
+            settings: Object.assign(modulate({ settings, inputs }, outputs), options),
             outputs,
             levels: { ...levels },
             heard: { ...heard },
             time,
             waves: Object.fromEntries(received),
             pulses,
+            verdicts: conditions.read(),
             spectrum: sound?.spectrum,
         }
     }
@@ -79,7 +90,8 @@ export const usePlayback = createGlobalState(() => {
         soundMix += ((sound ? 1 : 0) - soundMix) * Math.min(seconds * 3, 1)
         if (!sound && soundMix < 0.01) soundMix = 0
 
-        const { settings, sources, inputs, effects, reactivity } = session.value
+        const { settings, sources, effects, reactivity } = active.value
+        const inputs = conditions.apply(active.value.inputs)
         const waves = effects.filter(isWave)
         clock.advance(seconds)
         for (const source of sources) {
@@ -102,8 +114,8 @@ export const usePlayback = createGlobalState(() => {
             }
         }
 
-        choices.advance(session.value, readSources(sources, heard, phases, settings.seed), phases, seconds)
-        const next = compose(sound)
+        choices.advance(active.value, readSources(sources, heard, phases, settings.seed), phases, seconds)
+        const next = compose(sound, seconds)
         time += seconds * next.settings.speed
         frame.value = next
     }

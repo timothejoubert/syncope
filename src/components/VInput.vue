@@ -6,6 +6,7 @@ import { isLevel, motionOf, nodeOf, WEIGHTS, type MotionKey } from '~/constants/
 import type { WaveId } from '~/constants/settings'
 import { formatValue } from '~/utils/format-value'
 import { sourceNames } from '~/utils/source-names'
+import VConditions from '~/components/VConditions.vue'
 import VLimits from '~/components/VLimits.vue'
 import VSetting from '~/components/VSetting.vue'
 
@@ -48,7 +49,7 @@ const captions = computed<[string, string]>(() => only.value?.isInverted ? ['sou
                 :min="range.min"
                 :max="range.max"
                 :step="range.step"
-                :live="live"
+                :live="frame.verdicts[name]?.active ? undefined : live"
             />
             <label
                 v-if="only"
@@ -85,6 +86,11 @@ const captions = computed<[string, string]>(() => only.value?.isInverted ? ['sou
                     </label>
                 </li>
             </ul>
+            <VConditions
+                :name="name"
+                :captions="captions"
+                :live="live"
+            />
         </template>
         <input
             v-else-if="!isLevel(name)"

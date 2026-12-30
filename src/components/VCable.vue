@@ -10,6 +10,8 @@ const props = defineProps<{
     sourcePosition: Position
     targetPosition: Position
     isSelected?: boolean
+    /** One of its two nodes is disabled. */
+    isOff?: boolean
 }>()
 
 const path = computed(() => getBezierPath(props)[0])
@@ -23,7 +25,7 @@ const path = computed(() => getBezierPath(props)[0])
     />
     <path
         :d="path"
-        :class="[$style.root, isSelected && $style['root--selected']]"
+        :class="[$style.root, isSelected && $style['root--selected'], isOff && $style['root--off']]"
     />
     <!-- Wide and invisible: a thin line is hard to click. -->
     <path
@@ -54,6 +56,10 @@ const path = computed(() => getBezierPath(props)[0])
 :global(.vue-flow__edge:focus-visible) .root,
 .root--selected {
     stroke-width: 5;
+}
+
+.root--off {
+    stroke-dasharray: 2 8;
 }
 
 .target {

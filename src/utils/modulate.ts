@@ -3,6 +3,8 @@ import type { Limits } from '~/constants/motions'
 import { keysOf, type Settings } from '~/constants/settings'
 import { clamp } from '~/utils/clamp'
 import type { GraphSession } from '~/utils/parse-graph'
+import { createConditionTracker } from '~/utils/track-conditions'
+import { withoutDisabled } from '~/utils/without-disabled'
 
 /** Trips made so far by each timed source. */
 export type Phases = Record<string, number>
@@ -68,9 +70,12 @@ export function modulate({ settings, inputs }: Pick<GraphSession, 'settings' | '
 }
 
 /** The image before anything moves, for thumbnails. */
-export function atRest(session: GraphSession) {
+export function atRest(stored: GraphSession) {
+    const session = withoutDisabled(stored)
     const outputs = readSources(session.sources, {}, {}, session.settings.seed)
     // A pulse starts at its peak, which would hide the image under a flash.
     for (const { id, type } of session.sources) if (type === 'rhythm') outputs[id] = 0
-    return modulate(session, outputs)
+    const conditions = createConditionTracker()
+    conditions.advance(session, outputs, session.settings, Infinity)
+    return modulate({ settings: session.settings, inputs: conditions.apply(session.inputs) }, outputs)
 }

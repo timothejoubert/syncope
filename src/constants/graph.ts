@@ -44,11 +44,23 @@ export interface Part {
 }
 export const WEIGHTS = { min: 0.05, max: 1, step: 0.05 }
 
+/** While true, its limits replace those of the input. */
+export type Condition = { id: string, limits: Limits } & (
+    /** Compares what a source sends. The source needs no cable to the input. */
+    | { source: string, isBelow: boolean, threshold: number }
+    | { choice: ChoiceKey, option: string, isNot: boolean }
+)
+/** Seconds it takes to go from some limits to others. */
+export const FADES = { min: 0, max: 3, step: 0.1, initial: 0.3 }
+
 /** Mixes the values of its sources, then sweeps the limits with the result. */
 export interface Input {
     limits: Limits
     /** At least one. */
     parts: Part[]
+    /** The first true one applies. */
+    conditions?: Condition[]
+    fade?: number
 }
 
 /** Values that a source moves. The level is what a wave carries. */
@@ -126,6 +138,8 @@ export function isEffectId(value: unknown): value is EffectId {
 
 export const effectLabel = (id: EffectId) => EFFECTS[typeOf(id)].isMultiple ? `${EFFECTS[typeOf(id)].label} ${rankOf(id)}` : EFFECTS[typeOf(id)].label
 export const isRemovable = (id: EffectId) => !!EFFECTS[typeOf(id)].isMultiple || !!EFFECTS[typeOf(id)].start
+/** Without a pattern or colours, there is no image. */
+export const canDisable = (id: string) => id !== 'pattern' && id !== 'color'
 export const targetsOf = (id: EffectId) => EFFECTS[typeOf(id)].settings.map(name => EFFECTS[typeOf(id)].isMultiple ? `${id}.${name}` : name) as TargetKey[]
 export const nodeOf = (key: TargetKey) => (key.includes('.') ? key.slice(0, key.indexOf('.')) : EFFECT_TYPES.find(type => (EFFECTS[type].settings as string[]).includes(key))) as EffectId
 

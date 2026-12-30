@@ -12,7 +12,7 @@ export const SETTING_HINTS: Record<ChoiceName | RangeName | 'palette' | 'wave' |
     field: 'La carte des zones fortes et faibles de l’image. L’action dit lesquelles sont déformées',
     wave: 'L’onde qui modifie les zones de cette déformation, du centre vers les bords. Elle vient d’un node Onde',
     effect: 'Ce que la déformation fait aux cellules, à la forme ou à l’affichage',
-    amount: 'Selon l’action : la distance du décalage, l’ampleur de la transformation, ou le nombre de formes touchées. Négatif ne se voit qu’au-dessus de 0,4',
+    amount: 'Selon l’action : la distance du décalage, l’ampleur de la transformation, ou le nombre de formes touchées. Négatif ne se voit qu’au-dessus de 0,4. Disparition commence par pâlir quelques formes, et n’efface toutes celles des zones les plus faibles qu’à 1',
     level: 'Ce que l’onde transporte du centre vers les bords. Un niveau haut rend les zones fortes, un niveau bas les affaiblit',
     speed: 'L’allure de tout ce qui bouge seul : les zones, les ondes et les parasites',
     grain: 'Le bruit fin ajouté aux couleurs',
@@ -47,5 +47,5 @@ export const ACTION_HINTS: Record<FlatSettings['effect'], string> = {
     rotation: 'Rotation : tourne la forme là où la zone est faible. En Colonnes et en Rayons, change aussi les proportions des cellules',
     tilt: 'Inclinaison : penche la forme là où la zone est faible. Elle déborde sur la cellule voisine',
     negative: 'Négatif : échange les couleurs de la forme et du fond là où la zone est faible',
-    vanish: 'Disparition : masque les formes là où la zone est faible, avec un bord irrégulier',
+    vanish: 'Disparition : efface peu à peu les formes là où la zone est faible, les unes avant les autres',
 }

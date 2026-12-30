@@ -9,8 +9,8 @@ defineProps<{
     min: number
     max: number
     step: number
-    /** Where the value stands now, between the limits. */
-    live: number
+    /** Where the value stands now. Left out while these limits do not apply. */
+    live?: number
     /** Where something happens on the way. */
     mark?: number
 }>()
@@ -52,6 +52,7 @@ function set(isHigh: boolean, { target }: Event) {
                 :style="{ '--mark': (mark - min) / (max - min) }"
             />
             <span
+                v-if="live !== undefined"
                 :class="$style.live"
                 :style="{ '--live': (live - min) / (max - min) }"
             />

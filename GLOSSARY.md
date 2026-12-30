@@ -23,6 +23,11 @@ _À éviter_ : input, modificateur
 Un node qui regroupe les paramètres d'un même aspect de l'image.
 _À éviter_ : filtre
 
+**Désactivé** :
+Se dit d'un node qui agit comme s'il n'était pas là, mais garde ses réglages et
+ses câbles. Motif et Couleur ne se désactivent pas : sans eux, pas d'image.
+_À éviter_ : masqué, coupé, muet
+
 **Paramètre** :
 Une caractéristique de l'image que l'on peut régler ou relier. C'est soit une
 valeur, soit un choix.
@@ -45,6 +50,21 @@ _À éviter_ : mappage, connexion, routing
 **Plage** :
 Le minimum et le maximum entre lesquels une valeur reliée se déplace.
 _À éviter_ : limites, range
+
+**Condition** :
+Ce qui donne une autre plage à une valeur reliée tant qu'un test est vrai : une
+source au-dessus ou en dessous d'un seuil, ou un choix sur une option. Elle
+appartient à un seul paramètre. La première vraie, de haut en bas, est en
+service.
+_À éviter_ : règle, état
+
+**Seuil** :
+Ce à quoi une condition compare la source. À ne pas confondre avec les seuils
+d'une source Son.
+
+**Passage** :
+Le nombre de secondes que met la plage à devenir celle d'une autre condition.
+_À éviter_ : fondu, transition
 
 **Part** :
 Ce que pèse une source quand plusieurs sont reliées à la même valeur.

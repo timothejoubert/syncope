@@ -1,6 +1,6 @@
-import { CURVES, CYCLES, EFFECT_TYPES, EFFECTS, EVERY, isDeformation, isEffectId, isLinkKey, isWave, isWaveKey, motionOf, openThresholds, SMOOTHING, sortEffects, soundSource, targetsOf, THRESHOLDS, typeOf, WEIGHTS, type CurveKey, type EffectId, type Input, type Inputs, type LinkKey, type Links, type MotionKey, type Position, type Source, type TargetKey, type Waves } from '~/constants/graph'
+import { canDisable, CURVES, CYCLES, EFFECT_TYPES, EFFECTS, EVERY, FADES, isDeformation, isEffectId, isLinkKey, isWave, isWaveKey, motionOf, openThresholds, SMOOTHING, sortEffects, soundSource, targetsOf, THRESHOLDS, typeOf, WEIGHTS, type Condition, type CurveKey, type EffectId, type Input, type Inputs, type LinkKey, type Links, type MotionKey, type Position, type Source, type TargetKey, type Waves } from '~/constants/graph'
 import { MOTION_KEYS, SECONDS } from '~/constants/motions'
-import { keysOf, type DeformationId, type FlatSettings, type Settings } from '~/constants/settings'
+import { choiceOf, keysOf, type ChoiceKey, type DeformationId, type FlatSettings, type Settings } from '~/constants/settings'
 import { SIGNALS, type SignalKey } from '~/constants/signals'
 import { list, number, parseLimits, parseSession, parseSettings, parseVariations, record, type Session } from '~/utils/parse-session'
 import type { FlatVariations, Variations } from '~/utils/variations'
@@ -16,6 +16,8 @@ export interface GraphSession extends Pick<Session, 'label' | 'palettes' | 'reac
     waves: Waves
     /** Effects placed on the graph. */
     effects: EffectId[]
+    /** Ids of the nodes that act as if they were not there. They keep their settings and cables. */
+    disabled: string[]
     /** By node id. Empty until the graph is laid out. */
     positions: Record<string, Position>
 }
@@ -113,6 +115,16 @@ function parseSource(value: unknown): Source | null {
     return null
 }
 
+/** Drops a condition on something that is not on the graph. */
+function parseCondition(id: string, value: unknown, key: MotionKey, isSource: (value: unknown) => value is string, isChoice: (value: unknown) => value is ChoiceKey): Condition | null {
+    const { limits, source, isBelow, threshold, choice, option, isNot } = record(value)
+    const parsed = parseLimits(limits, motionOf(key))
+    if (!parsed) return null
+    if (isSource(source)) return { id, limits: parsed, source, isBelow: isBelow === true, threshold: number(threshold, THRESHOLDS.min, THRESHOLDS.max, THRESHOLDS.max / 2) }
+    if (isChoice(choice) && typeof option === 'string' && Object.hasOwn(choiceOf(choice).options, option)) return { id, limits: parsed, choice, option, isNot: isNot === true }
+    return null
+}
+
 const OWN = ['field', 'effect', 'amount'] as const
 const ownOf = (id: DeformationId, source: Raw) => Object.fromEntries(OWN.map(name => [name, source[`${id}.${name}`]]))
 
@@ -140,6 +152,7 @@ function parseStored(source: Raw): Omit<GraphSession, 'version' | 'label' | 'pal
     const single = EFFECT_TYPES.filter(type => !EFFECTS[type].isMultiple) as EffectId[]
     const keys = sortEffects([...single, ...placed]).flatMap(targetsOf)
     const linkKeys = keys.filter(isLinkKey)
+    const isChoice = (value: unknown): value is ChoiceKey => value !== 'palette' && linkKeys.some(key => key === value)
     const motionKeys = keys.filter((key): key is MotionKey => !isLinkKey(key) && !isWaveKey(key))
 
     const stored = record(source.inputs)
@@ -149,7 +162,10 @@ function parseStored(source: Raw): Omit<GraphSession, 'version' | 'label' | 'pal
         // An input had a single source at first, stored in its place.
         const parts = (Array.isArray(input.parts) ? input.parts : [input]).map(record).flatMap(({ source, weight, isInverted }) =>
             isSource(source) ? [{ source, weight: number(weight, WEIGHTS.min, WEIGHTS.max, WEIGHTS.max), isInverted: isInverted === true }] : [])
-        return [key, limits && parts.length ? { limits, parts } : null]
+        if (!limits || !parts.length) return [key, null]
+        // Numbered again: an id only has to be unique within its input.
+        const conditions = list(input.conditions).map((condition, i) => parseCondition(`condition-${i + 1}`, condition, key, isSource, isChoice)).filter(condition => condition !== null)
+        return [key, { limits, parts, ...conditions.length && { conditions, fade: number(input.fade, FADES.min, FADES.max, FADES.initial) } }]
     })) as Inputs
     const linked = record(source.links)
     const links = Object.fromEntries(linkKeys.map((key) => {
@@ -171,6 +187,7 @@ function parseStored(source: Raw): Omit<GraphSession, 'version' | 'label' | 'pal
         const { x, y } = record(value)
         return Number.isFinite(x) && Number.isFinite(y) ? [[id, { x, y }]] : []
     })
+    const effects = sortEffects([...placed, ...used])
     return {
         settings,
         // Options only serve the sources that go through them.
@@ -179,7 +196,8 @@ function parseStored(source: Raw): Omit<GraphSession, 'version' | 'label' | 'pal
         inputs,
         links,
         waves,
-        effects: sortEffects([...placed, ...used]),
+        effects,
+        disabled: [...new Set(list(source.disabled))].filter((id): id is string => isSource(id) || (isEffectId(id) && canDisable(id) && effects.includes(id))),
         positions: Object.fromEntries(positions),
     }
 }

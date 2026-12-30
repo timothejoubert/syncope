@@ -35,6 +35,7 @@ const edges = computed(() => session.value.effects.flatMap(target => targetsOf(t
         source,
         target,
         targetHandle: key,
+        data: { isOff: [source, target].some(id => session.value.disabled.includes(id)) },
         updatable: collapsed.value.includes(target) ? false : 'target' as const,
         ariaLabel: `${names.value[source]} vers ${labelOf(key)}`,
     })))))
@@ -205,10 +206,11 @@ onKeyStroke(['Backspace', 'Delete'], (event) => {
                 @remove="remove([id])"
             />
         </template>
-        <template #edge-cable="{ sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, sourceNode, targetNode, selected }">
+        <template #edge-cable="{ sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, sourceNode, targetNode, selected, data }">
             <VCable
                 v-bind="{ sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition }"
                 :is-selected="selected || sourceNode.selected || targetNode.selected"
+                :is-off="data.isOff"
             />
         </template>
         <template #connection-line="{ sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition }">

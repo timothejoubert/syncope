@@ -195,7 +195,11 @@ void main() {
         int action = actions[i];
         // Twice negative is positive again.
         if (action == EFFECT_NEGATIVE && reached[i] < .6) isNegative = !isNegative;
-        if (action == EFFECT_VANISH) visible *= step(hash(cell + seed) * .7 + .1, reached[i]);
+        // Each cell fades over half of the range and starts at its own level, so holes have no outline.
+        if (action == EFFECT_VANISH) {
+            float start = hash(cell + seed) * .5;
+            visible *= smoothstep(start, start + .5, reached[i]);
+        }
     }
 
     float t = l.y + .5;

@@ -1,7 +1,7 @@
 import { createGlobalState } from '@vueuse/core'
 import { useCollapsed } from '~/composables/use-collapsed'
 import { useSession } from '~/composables/use-session'
-import { canLink, EFFECTS, FIRST_FREE_PATH, isDeformation, isLevel, isLinkKey, isRemovable, isWave, isWaveKey, NEW_DEFORMATION, nodeOf, sortEffects, soundSource, targetsOf, typeOf, WEIGHTS, type Cable, type EffectId, type EffectType, type LinkKey, type Position, type Source, type SourceType, type TargetKey } from '~/constants/graph'
+import { canLink, EFFECTS, FIRST_FREE_PATH, isDeformation, isLevel, isLinkKey, isRemovable, isWave, isWaveKey, NEW_DEFORMATION, nodeOf, sortEffects, soundSource, targetsOf, typeOf, WEIGHTS, type Cable, type Condition, type EffectId, type EffectType, type LinkKey, type MotionKey, type Position, type Source, type SourceType, type TargetKey } from '~/constants/graph'
 import { reachFrom, SECONDS } from '~/constants/motions'
 import { PALETTES } from '~/constants/palettes'
 import { choiceOf, keysOf, MAX_COUNT, nameOf, type DeformationId, type RangeName } from '~/constants/settings'
@@ -136,13 +136,55 @@ export const useGraph = createGlobalState(() => {
             // Its settings go with it: the others stay, at zero, since the shader always reads them.
             if (EFFECTS[typeOf(id)].isMultiple) for (const key of targetsOf(id)) for (const part of [settings, inputs, links, variations]) Reflect.deleteProperty(part, key)
         }
+        const isTested = (condition: Condition) => 'source' in condition ? !nodes.includes(condition.source) : !removed.includes(nodeOf(condition.choice))
+        for (const input of Object.values(inputs)) if (input?.conditions) input.conditions = input.conditions.filter(isTested)
         session.value.sources = sources.filter(({ id }) => !nodes.includes(id))
         session.value.effects = effects.filter(id => !removed.includes(id))
-        // A node added later may take the same id, and should open.
+        // A node added later may take the same id, and should start open and enabled.
         const isLeft = (id: string) => session.value.effects.some(effect => effect === id)
+        session.value.disabled = session.value.disabled.filter(id => !nodes.includes(id) || isLeft(id))
         collapsed.value = collapsed.value.filter(id => !nodes.includes(id) || isLeft(id))
         for (const id of nodes) if (!isLeft(id)) Reflect.deleteProperty(positions, id)
     }
 
-    return { addSource, nextId, addEffect, sourcesOf, link, remove }
+    function toggleDisabled(id: string) {
+        remember()
+        const { disabled } = session.value
+        session.value.disabled = disabled.includes(id) ? disabled.filter(other => other !== id) : [...disabled, id]
+    }
+
+    /** Added last, or as a copy right after another one. Returns its id. */
+    function addCondition(key: MotionKey, copied?: Condition) {
+        const input = session.value.inputs[key]
+        const source = input?.parts[0]?.source
+        if (!input || !source) return null
+        remember()
+        const conditions = input.conditions ?? []
+        let index = 1
+        while (conditions.some(({ id }) => id === `condition-${index}`)) index++
+        const id = `condition-${index}`
+        const model = copied ?? { source, isBelow: false, threshold: 0.5, limits: input.limits }
+        const at = copied ? conditions.indexOf(copied) + 1 : conditions.length
+        input.conditions = [...conditions.slice(0, at), { ...model, id, limits: [...model.limits] }, ...conditions.slice(at)]
+        return id
+    }
+
+    function removeCondition(key: MotionKey, id: string) {
+        const input = session.value.inputs[key]
+        if (!input) return
+        remember()
+        input.conditions = input.conditions?.filter(condition => condition.id !== id)
+    }
+
+    /** The first true condition applies: going up gives priority. */
+    function moveCondition(key: MotionKey, index: number, shift: -1 | 1) {
+        const conditions = session.value.inputs[key]?.conditions
+        const condition = conditions?.[index]
+        if (!conditions || !condition || !conditions[index + shift]) return
+        remember()
+        conditions.splice(index, 1)
+        conditions.splice(index + shift, 0, condition)
+    }
+
+    return { addSource, nextId, addEffect, sourcesOf, link, remove, toggleDisabled, addCondition, removeCondition, moveCondition }
 })

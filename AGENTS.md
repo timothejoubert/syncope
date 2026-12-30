@@ -80,6 +80,13 @@ Cible Baseline : *Widely available*, avec WebGL2.
 - `src/utils/modulate.ts` : calcule ce qu'envoie chaque source, puis la valeur
   affichée. Un réglage relié ignore sa propre valeur ; le tirage dépend de la
   graine, donc un même preset redonne la même image.
+- `src/utils/track-conditions.ts` : choisit la plage en service de chaque entrée,
+  celle de sa première condition vraie ou la sienne. La source continue de faire
+  bouger la valeur dedans. Une condition lit ce qu'envoie une source, même sans
+  câble, ou l'option affichée d'un choix. Donner des conditions aux choix pourrait
+  créer des boucles : lire alors leur option d'avant les conditions.
+- `src/utils/without-disabled.ts` : le graphe sans ses nodes désactivés, que lisent
+  l'horloge et les vignettes. L'interface, elle, lit la session complète.
 - `src/utils/track-choices.ts` : les choix et la palette ne suivent pas une valeur.
   Leur source les fait passer à une autre option permise : à chaque trajet, ou à
   chaque coup de son. L'option affichée n'est jamais écrite dans la session.
