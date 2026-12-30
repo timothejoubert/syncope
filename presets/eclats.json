@@ -2,7 +2,7 @@
     "version": 6,
     "label": "Éclats",
     "palettes": [],
-    "reactivity": 0.6,
+    "reactivity": 0.4,
     "settings": {
         "shape": "diamond",
         "grid": "kaleidoscope",
@@ -101,7 +101,7 @@
                 0.95
             ],
             "smoothing": 0,
-            "every": 32
+            "every": 12
         },
         {
             "id": "random-1",
@@ -111,10 +111,10 @@
         }
     ],
     "inputs": {
-        "wave-1.level": {
+        "density": {
             "limits": [
-                0,
-                1
+                14,
+                20
             ],
             "parts": [
                 {
@@ -124,10 +124,10 @@
                 }
             ]
         },
-        "density": {
+        "wave-1.level": {
             "limits": [
-                14,
-                20
+                0,
+                1
             ],
             "parts": [
                 {
@@ -163,6 +163,10 @@
                 }
             ]
         },
+        "speed": null,
+        "gradient": null,
+        "grain": null,
+        "dither": null,
         "glitch": {
             "limits": [
                 0,
@@ -175,7 +179,8 @@
                     "isInverted": false
                 }
             ]
-        }
+        },
+        "flash": null
     },
     "links": {
         "shape": [
@@ -184,6 +189,10 @@
         "grid": [
             "random-1"
         ],
+        "deformation-1.field": [],
+        "deformation-1.effect": [],
+        "deformation-2.field": [],
+        "deformation-2.effect": [],
         "palette": [
             "bass-slow"
         ]
@@ -202,5 +211,58 @@
         "glitch"
     ],
     "disabled": [],
-    "positions": {}
+    "positions": {
+        "bass": {
+            "x": 9,
+            "y": 445
+        },
+        "treble": {
+            "x": 1371,
+            "y": 595
+        },
+        "onset": {
+            "x": 408,
+            "y": -143
+        },
+        "bass-slow": {
+            "x": 1394,
+            "y": -82
+        },
+        "random-1": {
+            "x": 401,
+            "y": 220
+        },
+        "wave-1": {
+            "x": 361,
+            "y": 781
+        },
+        "pattern": {
+            "x": 792,
+            "y": 0
+        },
+        "deformation-1": {
+            "x": 870,
+            "y": 797
+        },
+        "deformation-2": {
+            "x": 1946,
+            "y": 824
+        },
+        "motion": {
+            "x": 1240,
+            "y": 341
+        },
+        "color": {
+            "x": 1688,
+            "y": 0
+        },
+        "matter": {
+            "x": 1688,
+            "y": 346
+        },
+        "glitch": {
+            "x": 1957,
+            "y": 600
+        }
+    }
 }

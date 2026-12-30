@@ -2,17 +2,17 @@
     "version": 6,
     "label": "Marée lente",
     "palettes": [],
-    "reactivity": 0.1,
+    "reactivity": 0.8,
     "settings": {
-        "shape": "arc",
+        "shape": "circle",
         "grid": "spiral",
-        "density": 14,
+        "density": 32,
         "gradient": 0.95,
-        "grain": 0.35,
-        "dither": 0,
+        "grain": 0.44,
+        "dither": 0.22,
         "glitch": 0,
         "flash": 0,
-        "speed": 0.45,
+        "speed": 0.8,
         "palette": [
             "#071a2b",
             "#1f6f78",
@@ -60,7 +60,7 @@
                 0.15,
                 1
             ],
-            "smoothing": 1.5,
+            "smoothing": 0.35,
             "every": 1
         },
         {
@@ -77,16 +77,28 @@
         {
             "id": "alternate-1",
             "type": "alternate",
-            "seconds": 35
+            "seconds": 16
         },
         {
             "id": "random-1",
             "type": "random",
             "seconds": 50,
             "path": 8
+        },
+        {
+            "id": "sound-new-1",
+            "type": "sound",
+            "signal": "treble",
+            "thresholds": [
+                0,
+                1
+            ],
+            "smoothing": 0,
+            "every": 1
         }
     ],
     "inputs": {
+        "density": null,
         "wave-1.level": {
             "limits": [
                 0,
@@ -102,8 +114,8 @@
         },
         "deformation-1.amount": {
             "limits": [
-                0.35,
-                0.75
+                0,
+                1
             ],
             "parts": [
                 {
@@ -115,8 +127,8 @@
         },
         "deformation-2.amount": {
             "limits": [
-                0.1,
-                0.5
+                0.54,
+                0.9
             ],
             "parts": [
                 {
@@ -126,6 +138,7 @@
                 }
             ]
         },
+        "speed": null,
         "gradient": {
             "limits": [
                 0.7,
@@ -138,9 +151,31 @@
                     "isInverted": false
                 }
             ]
-        }
+        },
+        "grain": null,
+        "dither": {
+            "limits": [
+                0,
+                0.54
+            ],
+            "parts": [
+                {
+                    "source": "sound-new-1",
+                    "weight": 1,
+                    "isInverted": false
+                }
+            ]
+        },
+        "glitch": null,
+        "flash": null
     },
     "links": {
+        "shape": [],
+        "grid": [],
+        "deformation-1.field": [],
+        "deformation-1.effect": [],
+        "deformation-2.field": [],
+        "deformation-2.effect": [],
         "palette": [
             "random-1"
         ]
@@ -158,5 +193,54 @@
         "matter"
     ],
     "disabled": [],
-    "positions": {}
+    "positions": {
+        "volume": {
+            "x": 539,
+            "y": -272
+        },
+        "bass": {
+            "x": 4,
+            "y": -3
+        },
+        "alternate-1": {
+            "x": 883,
+            "y": 793
+        },
+        "random-1": {
+            "x": 1327,
+            "y": 23
+        },
+        "wave-1": {
+            "x": 344,
+            "y": 199
+        },
+        "pattern": {
+            "x": 375,
+            "y": 761
+        },
+        "deformation-1": {
+            "x": 792,
+            "y": 264
+        },
+        "deformation-2": {
+            "x": 1237,
+            "y": 669
+        },
+        "motion": {
+            "x": 1234,
+            "y": 314
+        },
+        "color": {
+            "x": 1688,
+            "y": 0
+        },
+        "matter": {
+            "x": 1688,
+            "y": 387
+        },
+        "sound-new-1": {
+            "x": 1323,
+            "y": 461
+        }
+    }
 }
