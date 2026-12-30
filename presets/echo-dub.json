@@ -21,7 +21,7 @@
         "seed": 3,
         "deformation-1.field": "radial",
         "deformation-1.effect": "size",
-        "deformation-1.amount": 0.68,
+        "deformation-1.amount": 1,
         "deformation-2.field": "noise",
         "deformation-2.effect": "shift",
         "deformation-2.amount": 0.25
@@ -61,7 +61,7 @@
             "type": "sound",
             "signal": "bass",
             "thresholds": [
-                0.59,
+                0.77,
                 0.99
             ],
             "smoothing": 0.05,
@@ -177,10 +177,11 @@
         "color",
         "matter"
     ],
+    "disabled": [],
     "positions": {
         "bass": {
             "x": 0,
-            "y": 0
+            "y": -50
         },
         "mid": {
             "x": 0,
