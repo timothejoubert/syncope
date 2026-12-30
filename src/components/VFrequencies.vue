@@ -102,9 +102,11 @@ function type(index: number, { target }: Event) {
             </li>
         </ul>
         <div :class="$style.fields">
+            <!-- Memoised: the panel renders on every frame, which would erase what is being typed. -->
             <label
                 v-for="(hertz, i) in frequencies.splits"
                 :key="i"
+                v-memo="[hertz]"
             >
                 {{ LIMITS[i] }} (Hz)
                 <input

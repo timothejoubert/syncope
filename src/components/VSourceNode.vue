@@ -129,7 +129,9 @@ function setEvery({ target }: Event) {
                     v-bind="SMOOTHING"
                     title="Le temps que met la source à redescendre quand le son baisse"
                 />
+                <!-- Memoised: the node renders on every frame, which would erase what is being typed. -->
                 <label
+                    v-memo="[source.every, isLinkedToChoice]"
                     :class="[$style.every, !isLinkedToChoice && $style['every--off']]"
                     title="Un coup compte quand le son atteint le trait vertical des seuils, puis redescend"
                 >
