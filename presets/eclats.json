@@ -1,0 +1,206 @@
+{
+    "version": 6,
+    "label": "Éclats",
+    "palettes": [],
+    "reactivity": 0.6,
+    "settings": {
+        "shape": "diamond",
+        "grid": "kaleidoscope",
+        "density": 18,
+        "gradient": 0.4,
+        "grain": 0.2,
+        "dither": 0,
+        "glitch": 0,
+        "flash": 0,
+        "speed": 2.2,
+        "palette": [
+            "#14002b",
+            "#ff2fa0",
+            "#ffd9f2"
+        ],
+        "seed": 11,
+        "deformation-1.field": "interference",
+        "deformation-1.effect": "rotation",
+        "deformation-1.amount": 0.7,
+        "deformation-2.field": "blocks",
+        "deformation-2.effect": "thickness",
+        "deformation-2.amount": 0.5
+    },
+    "variations": {
+        "shape": [
+            "diamond",
+            "chevron",
+            "taper"
+        ],
+        "grid": [
+            "kaleidoscope",
+            "rays"
+        ],
+        "deformation-1.field": null,
+        "deformation-1.effect": null,
+        "deformation-2.field": null,
+        "deformation-2.effect": null,
+        "palette": [
+            [
+                "#14002b",
+                "#ff2fa0",
+                "#ffd9f2"
+            ],
+            [
+                "#001f1a",
+                "#00c78a",
+                "#eaffd0"
+            ],
+            [
+                "#12005e",
+                "#ff4b1f",
+                "#ffd9a0"
+            ]
+        ]
+    },
+    "sources": [
+        {
+            "id": "bass",
+            "type": "sound",
+            "signal": "bass",
+            "thresholds": [
+                0.6,
+                1
+            ],
+            "smoothing": 0.1,
+            "every": 1
+        },
+        {
+            "id": "treble",
+            "type": "sound",
+            "signal": "treble",
+            "thresholds": [
+                0.35,
+                1
+            ],
+            "smoothing": 0.1,
+            "every": 1
+        },
+        {
+            "id": "onset",
+            "type": "sound",
+            "signal": "onset",
+            "thresholds": [
+                0,
+                0.7
+            ],
+            "smoothing": 0,
+            "every": 8
+        },
+        {
+            "id": "bass-slow",
+            "type": "sound",
+            "signal": "bass",
+            "thresholds": [
+                0,
+                0.95
+            ],
+            "smoothing": 0,
+            "every": 32
+        },
+        {
+            "id": "random-1",
+            "type": "random",
+            "seconds": 30,
+            "path": 8
+        }
+    ],
+    "inputs": {
+        "wave-1.level": {
+            "limits": [
+                0,
+                1
+            ],
+            "parts": [
+                {
+                    "source": "bass",
+                    "weight": 1,
+                    "isInverted": false
+                }
+            ]
+        },
+        "density": {
+            "limits": [
+                14,
+                20
+            ],
+            "parts": [
+                {
+                    "source": "bass",
+                    "weight": 1,
+                    "isInverted": false
+                }
+            ]
+        },
+        "deformation-1.amount": {
+            "limits": [
+                0.3,
+                1
+            ],
+            "parts": [
+                {
+                    "source": "bass",
+                    "weight": 1,
+                    "isInverted": false
+                }
+            ]
+        },
+        "deformation-2.amount": {
+            "limits": [
+                0.15,
+                0.8
+            ],
+            "parts": [
+                {
+                    "source": "treble",
+                    "weight": 1,
+                    "isInverted": false
+                }
+            ]
+        },
+        "glitch": {
+            "limits": [
+                0,
+                0.3
+            ],
+            "parts": [
+                {
+                    "source": "treble",
+                    "weight": 1,
+                    "isInverted": false
+                }
+            ]
+        }
+    },
+    "links": {
+        "shape": [
+            "onset"
+        ],
+        "grid": [
+            "random-1"
+        ],
+        "palette": [
+            "bass-slow"
+        ]
+    },
+    "waves": {
+        "deformation-1": "wave-1"
+    },
+    "effects": [
+        "pattern",
+        "wave-1",
+        "deformation-1",
+        "deformation-2",
+        "motion",
+        "color",
+        "matter",
+        "glitch"
+    ],
+    "disabled": [],
+    "positions": {}
+}

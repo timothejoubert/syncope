@@ -1,0 +1,162 @@
+{
+    "version": 6,
+    "label": "Marée lente",
+    "palettes": [],
+    "reactivity": 0.1,
+    "settings": {
+        "shape": "arc",
+        "grid": "spiral",
+        "density": 14,
+        "gradient": 0.95,
+        "grain": 0.35,
+        "dither": 0,
+        "glitch": 0,
+        "flash": 0,
+        "speed": 0.45,
+        "palette": [
+            "#071a2b",
+            "#1f6f78",
+            "#f3d9b1"
+        ],
+        "seed": 6,
+        "deformation-1.field": "noise",
+        "deformation-1.effect": "size",
+        "deformation-1.amount": 0.55,
+        "deformation-2.field": "radial",
+        "deformation-2.effect": "tilt",
+        "deformation-2.amount": 0.3
+    },
+    "variations": {
+        "shape": null,
+        "grid": null,
+        "deformation-1.field": null,
+        "deformation-1.effect": null,
+        "deformation-2.field": null,
+        "deformation-2.effect": null,
+        "palette": [
+            [
+                "#071a2b",
+                "#1f6f78",
+                "#f3d9b1"
+            ],
+            [
+                "#1c1033",
+                "#6d4b8f",
+                "#f6c9b8"
+            ],
+            [
+                "#0f1f1a",
+                "#4f7f5b",
+                "#efe6c0"
+            ]
+        ]
+    },
+    "sources": [
+        {
+            "id": "volume",
+            "type": "sound",
+            "signal": "volume",
+            "thresholds": [
+                0.15,
+                1
+            ],
+            "smoothing": 1.5,
+            "every": 1
+        },
+        {
+            "id": "bass",
+            "type": "sound",
+            "signal": "bass",
+            "thresholds": [
+                0.4,
+                1
+            ],
+            "smoothing": 0.8,
+            "every": 1
+        },
+        {
+            "id": "alternate-1",
+            "type": "alternate",
+            "seconds": 35
+        },
+        {
+            "id": "random-1",
+            "type": "random",
+            "seconds": 50,
+            "path": 8
+        }
+    ],
+    "inputs": {
+        "wave-1.level": {
+            "limits": [
+                0,
+                0.8
+            ],
+            "parts": [
+                {
+                    "source": "bass",
+                    "weight": 1,
+                    "isInverted": false
+                }
+            ]
+        },
+        "deformation-1.amount": {
+            "limits": [
+                0.35,
+                0.75
+            ],
+            "parts": [
+                {
+                    "source": "volume",
+                    "weight": 1,
+                    "isInverted": false
+                }
+            ]
+        },
+        "deformation-2.amount": {
+            "limits": [
+                0.1,
+                0.5
+            ],
+            "parts": [
+                {
+                    "source": "alternate-1",
+                    "weight": 1,
+                    "isInverted": false
+                }
+            ]
+        },
+        "gradient": {
+            "limits": [
+                0.7,
+                1
+            ],
+            "parts": [
+                {
+                    "source": "volume",
+                    "weight": 1,
+                    "isInverted": false
+                }
+            ]
+        }
+    },
+    "links": {
+        "palette": [
+            "random-1"
+        ]
+    },
+    "waves": {
+        "deformation-1": "wave-1"
+    },
+    "effects": [
+        "pattern",
+        "wave-1",
+        "deformation-1",
+        "deformation-2",
+        "motion",
+        "color",
+        "matter"
+    ],
+    "disabled": [],
+    "positions": {}
+}
