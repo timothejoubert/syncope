@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { ref, useTemplateRef, watch } from 'vue'
-import { useFullscreen, useWakeLock } from '@vueuse/core'
+import { useEventListener, useFullscreen, useWakeLock } from '@vueuse/core'
 import { useMicrophone } from '~/composables/use-microphone'
 import { usePlayback } from '~/composables/use-playback'
+import { usePresets } from '~/composables/use-presets'
 import { useSession } from '~/composables/use-session'
 import { useShortcuts } from '~/composables/use-shortcuts'
 import { useMusic } from '~/composables/use-music'
@@ -29,6 +30,16 @@ const { isSupported: canGoFullscreen, isFullscreen, toggle: toggleFullscreen } =
 const { request, release } = useWakeLock()
 // The system may refuse, on low battery for instance: the screen then sleeps as usual.
 watch(isFullscreen, active => active ? request('screen').catch(() => {}) : release())
+
+const { loadNext } = usePresets()
+// Only in full screen: elsewhere the arrows move sliders and nodes. Captured, as one of those may still have the focus.
+useEventListener('keydown', (event) => {
+    if (!isFullscreen.value || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return
+    if (event.ctrlKey || event.metaKey || event.altKey) return
+    event.preventDefault()
+    event.stopPropagation()
+    if (!event.repeat) loadNext(event.key === 'ArrowRight' ? 1 : -1)
+}, { capture: true })
 
 const { tap } = useMusic()
 
@@ -133,6 +144,7 @@ useShortcuts({
                     v-if="canGoFullscreen"
                     type="button"
                     aria-keyshortcuts="F"
+                    title="En plein écran, les flèches gauche et droite changent de preset"
                     @click="toggleFullscreen"
                 >
                     Plein écran (F)

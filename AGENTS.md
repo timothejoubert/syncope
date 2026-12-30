@@ -99,7 +99,8 @@ Cible Baseline : *Widely available*, avec WebGL2.
   gardant ce qui est valide. Renommer une clé casse les presets enregistrés :
   convertir l'ancienne ici.
 - `src/composables/use-shortcuts.ts` : raccourcis d'une lettre, déclarés dans
-  `src/app.vue`.
+  `src/app.vue`. Les flèches gauche et droite n'y sont pas : elles changent de
+  preset en plein écran seulement, car ailleurs elles déplacent curseurs et nodes.
 
 Interface en français seulement, sans i18n : les textes sont dans les
 composants et les constantes.

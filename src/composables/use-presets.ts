@@ -4,13 +4,14 @@ import stored from 'virtual:presets'
 import { useSession } from '~/composables/use-session'
 import { parseGraph, type GraphSession } from '~/utils/parse-graph'
 import { slugify } from '~/utils/slugify'
+import { stepIndex } from '~/utils/step-index'
 
 /** Without the layout: moving a node does not change the preset. */
 const contentOf = (session: GraphSession) => JSON.stringify({ ...parseGraph(JSON.parse(JSON.stringify(session))), positions: null })
 
 /** Presets saved as files in `presets/`. Saving needs the development server. */
 export const usePresets = createGlobalState(() => {
-    const { session } = useSession()
+    const { session, load } = useSession()
     const presets = ref(stored.map(parseGraph))
     const status = ref('')
 
@@ -22,6 +23,11 @@ export const usePresets = createGlobalState(() => {
         const preset = presets.value[indexOf(session.value.label)]
         return preset && contentOf(preset) !== contentOf(session.value)
     })
+
+    function loadNext(step: 1 | -1) {
+        const preset = presets.value[stepIndex(indexOf(session.value.label), step, presets.value.length)]
+        if (preset) load(preset)
+    }
 
     async function send(method: 'PUT' | 'DELETE' | 'POST', content: object) {
         const body = JSON.stringify(content)
@@ -115,5 +121,5 @@ export const usePresets = createGlobalState(() => {
         return false
     }
 
-    return { presets, status, isExisting, isModified, save, rename, duplicate, remove, move, canSave: import.meta.env.DEV }
+    return { presets, status, isExisting, isModified, loadNext, save, rename, duplicate, remove, move, canSave: import.meta.env.DEV }
 })
